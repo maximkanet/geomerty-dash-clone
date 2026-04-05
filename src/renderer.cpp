@@ -45,17 +45,17 @@ FrameUnit::~FrameUnit() {
     
 }
 
-void FrameUnit::set_x(int x)
+void FrameUnit::set_x(unsigned int x)
 {
     m_x = x;
 }
 
-void FrameUnit::set_y(int y)
+void FrameUnit::set_y(unsigned int y)
 {
     m_y = y;
 }
 
-void FrameUnit::set_position(int x, int y)
+void FrameUnit::set_position(unsigned int x, unsigned int y)
 {
     m_x = x;
     m_y = y;
@@ -65,6 +65,13 @@ void FrameUnit::reset() {
     m_char = DEFAULT_FRAME_UNIT_CHAR;
     m_bg = color::hex(DEFAULT_BACKGROUND_COLOR);
     m_fg = color::hex(DEFAULT_FOREGROUND_COLOR);
+}
+
+void FrameUnit::merge(FrameUnit& rhs)
+{
+    m_bg = rhs.m_bg;
+    m_fg = rhs.m_fg;
+    m_char = rhs.m_char;
 }
 
 void FrameUnit::set_bg(color bg) {
@@ -163,27 +170,32 @@ Frame::Frame(unsigned int w, unsigned int h) {
 
 Frame::~Frame() {}
 
-void Frame::rect(unsigned int x, unsigned int y, unsigned int w, unsigned int h, char ch, color bg, color fg)
+void Frame::rect(int x, int y, unsigned int w, unsigned int h, char ch, color bg, color fg)
 {
-    for (size_t j = 0; j < h; j++) {
-        size_t pos_y = y + j;
-        if (pos_y > m_height - 1u) break;
-        if (pos_y < 0) continue;
-        for (size_t i = 0; i < w; i++) {
-            size_t pos_x = x + i;
-            if (pos_x > m_width - 1u) break;
-            if (pos_x < 0) continue;
-            size_t pos = pos_x + pos_y * m_width;
-            FrameUnit* ptr = &m_buffer[pos];
-            ptr->set_char(ch);
-            ptr->set_bg(bg);
-            ptr->set_fg(fg);
+    this->rect(x, y, w, h, FrameUnit(ch, bg, fg, 0, 0));
+}
+
+void Frame::rect(int x, int y, unsigned int w, unsigned int h, FrameUnit& f_unit) {
+    int pos_x = x;
+    int pos_y = y;
+    for (unsigned int j = 0; j < h; j++) {
+        if (pos_y > (int) m_height - 1) break;
+        else if (pos_y < 0) continue;
+        for (unsigned int i = 0; i < w; i++) {
+            pos_x = x + i;
+            // Pixel by x axis on screen?
+            if (pos_x > (int) m_width - 1) break;
+            else if (pos_x < 0) continue;
+
+            unsigned int pos = pos_x + pos_y * m_width;
+            m_buffer[pos].merge(f_unit);
         }
     }
 }
 
-void Frame::draw_image(unsigned int x, unsigned int y, std::shared_ptr<Image> img)
+void Frame::draw_image(int x, int y, std::shared_ptr<Image> img)
 {
+    // Nothing to draw
     if (img == nullptr) return;
 
     unsigned int w = img->get_width();
@@ -208,27 +220,28 @@ void Frame::draw_image(unsigned int x, unsigned int y, std::shared_ptr<Image> im
     }
 }
 
-void Frame::set_text(unsigned int x, unsigned int y, std::string text)
+void Frame::set_text(int x, int y, std::string text)
 {
-    unsigned int pos_x = x;
-    unsigned int pos_y = y;
+    int pos_x = x;
+    int pos_y = y;
     for (const char ch: text) {
         if (ch == '\n') {
             pos_y++;
             pos_x = x;
             continue;
         }
-        if (pos_x > m_width - 1) continue;
+        if (pos_x > m_width - 1 || pos_x < 0) continue;
+        if (pos_y > (int) m_height - 1) break;
         unsigned int pos = pos_y * m_width + pos_x;
         m_buffer[pos] = FrameUnit(ch, pos_x, pos_y);
         pos_x++;
     }
 }
 
-const FrameUnit* Frame::get_unit(unsigned int x, unsigned int y) const {
-    if(x >= m_width || y >= m_height) return nullptr;
-    return &m_buffer[x + y * m_width];
-}
+//FrameUnit Frame::get_unit(unsigned int x, unsigned int y) const {
+//    if(x >= m_width || y >= m_height) return ;
+//    return m_buffer[x + y * m_width];
+//}
 
 void Frame::clear() {
     for(auto& unit: m_buffer) {

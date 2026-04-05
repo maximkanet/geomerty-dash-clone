@@ -37,22 +37,28 @@ public:
     /**
      * Set x axis
      */
-    void set_x(int x);
+    void set_x(unsigned int x);
 
     /**
      * Set y axis
      */
-    void set_y(int y);
+    void set_y(unsigned int y);
 
     /**
      * Set position
      */
-    void set_position(int x, int y);
+    void set_position(unsigned int x, unsigned int y);
 
     /**
      * Set default values to frame unit
      */
     void reset();
+
+    /**
+     * Merge the units. 
+     * Merge every member without position
+     */
+    void merge(FrameUnit& rhs);
 
     /**
      * Set background color pointer

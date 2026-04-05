@@ -28,22 +28,32 @@ public:
     /**
      * Create rectangle
      */
-    void rect(unsigned int x, unsigned int y, unsigned int w, unsigned int h, char ch, color bg, color fg);
+    void rect(int x, int y, unsigned int w, unsigned int h, char ch, color bg, color fg);
+
+    /**
+     * Create rectangle using predefined unit
+     */
+    void rect(int x, int y, unsigned int w, unsigned int h, FrameUnit& f_unit);
 
     /**
      * Draw image
      */
-    void draw_image(unsigned int x, unsigned int y, std::shared_ptr<Image> img);
+    void draw_image(int x, int y, std::shared_ptr<Image> img);
 
     /**
      * Set text
      */
-    void set_text(unsigned int x, unsigned int y, std::string text);
+    void set_text(int x, int y, std::string text);
 
-    /**
-     * Get frame unit
-     */
-    const FrameUnit* get_unit(unsigned int x, unsigned int y) const;
+    ///**
+    // * Get frame unit
+    // */
+    //FrameUnit get_unit(unsigned int x, unsigned int y) const;
+
+    ///**
+    //* Set frame unit on the specific point
+    //*/
+    //void set_unit(unsigned int x, unsigned int y, const FrameUnit& u);
 
     /**
      * Clear screen
