@@ -6,7 +6,12 @@ std::vector<std::string> VIRTUAL_BUFFER;
 int COLS = 0, ROWS = 0;
 
 void init() {
+	std::cout << "\033[?1049h" << std::flush; // Switch to alternate screen buffer
 	refresh_terminal_size();
+}
+
+void endwin() {
+	std::cout << "\033[?1049l" << std::flush; // Switch back to normal screen buffer
 }
 
 void raw(bool enable) {
@@ -71,8 +76,8 @@ void refresh_terminal_size() {
 	COLS = xy.first;
 	ROWS = xy.second;
 	// Resize screen
-	BUFFER.resize(ROWS, std::string(COLS, ' '));
-	VIRTUAL_BUFFER.resize(ROWS, std::string(COLS, ' '));
+	BUFFER.resize(ROWS, std::string(COLS, '\0'));
+	VIRTUAL_BUFFER.resize(ROWS, std::string(COLS, '\0'));
 }
 
 char get_char() {
@@ -89,54 +94,52 @@ char get_char() {
 }
 
 void move_cursor(int x, int y) {
-    std::cout << "\033[" << y << ";" << x << "H";
+    std::cout << "\033[" << y << ";" << x << "H" << std::flush;
 }
 
 void display_cursor(bool display = true) {
-	if(display) {
-		std::cout << "\033[?25h";
-	} else {
-		std::cout << "\033[?25l";
-	}
+	std::cout << (display ? "\033[?25h" : "\033[?25l") << std::flush;
 }
 
 void refresh() {
-	// TODO: Fix render bug
     for(size_t r = 0; r < ROWS; ++r) {
         for(size_t c = 0; c < COLS; ++c) {
-			if(BUFFER[r][c] != VIRTUAL_BUFFER[r][c]) {
-				move_cursor(c + 1, r + 1);
-				BUFFER[r][c] = VIRTUAL_BUFFER[r][c];
-				std::cout << VIRTUAL_BUFFER[r][c];
+			char virtual_char = VIRTUAL_BUFFER[r][c];
+			char real_char = BUFFER[r][c];
+			// Compare two buffers
+			if(real_char != virtual_char) {
+				BUFFER[r][c] = virtual_char;
+				std::cout << "\033[" << r + 1 << ";" << c + 1 << "H";
+				std::cout << virtual_char << std::flush;
 			}
         }
     }
 }
 
 void clear() {
-    std::cout << "\033[2J";
+    std::cout << "\033[2J" << std::flush;
     move_cursor(1, 1);
     for(size_t row = 0; row < ROWS; ++row) {
 		for(size_t col = 0; col < COLS; ++col) {
-			BUFFER[row][col] = ' '; 
-			VIRTUAL_BUFFER[row][col] = ' '; 
+			VIRTUAL_BUFFER[row][col] = '\0';
+			BUFFER[row][col] = '\0';
 		}
 	}
 }
 
 void color(int col) {
 	auto s_col = std::to_string(col);
-	std::cout << "\x1B[38;5;" + s_col + "m";
+	std::cout << "\x1B[38;5;" + s_col + "m" << std::flush;
 }
 
 void background(int col) {
 	auto s_col = std::to_string(col);
-	std::cout << "\x1B[48;5;" + s_col + "m";
+	std::cout << "\x1B[48;5;" + s_col + "m" << std::flush;
 }
 
 void reset() {
 	// ANSI color reset
-	std::cout << "\x1B[m";
+	std::cout << "\x1B[m" << std::flush;
 }
 
 void set_text(std::string text, int x, int y) {
