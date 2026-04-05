@@ -6,14 +6,6 @@
 #include <vector>
 #include <string>
 
-#ifdef _WIN32
-	#include <windows.h>
-#else
-	#include <termios.h>
-	#include <unistd.h>
-	#include <sys/ioctl.h>
-#endif
-
 namespace terminal {
 	/**
 	 * Set raw mode for terminal

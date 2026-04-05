@@ -1,5 +1,11 @@
 #include "../include/terminal.hpp"
-
+#ifdef _WIN32
+#include <Windows.h>
+#else
+#include <termios.h>
+#include <unistd.h>
+#include <sys/ioctl.h>
+#endif
 void terminal::raw(bool enable) {
 	#ifndef _WIN32
 	static struct termios orig_term;
