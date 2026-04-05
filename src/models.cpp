@@ -11,7 +11,7 @@ GameObject::GameObject(const char* name): GameObject(name, 0, 0) {}
 GameObject::GameObject(const char* name, const Vector2& vec) 
     : GameObject(name, 0, 0) {}
 
-GameObject::GameObject(const char* name, int x, int y) {
+GameObject::GameObject(const char* name, double x, double y) {
     this->name = name;
     this->position = Vector2{ x, y };
 }
@@ -47,7 +47,7 @@ Vector2 GameObject::get_position() const
     return position;
 }
 
-void GameObject::set_position(int x, int y) {
+void GameObject::set_position(double x, double y) {
     this->position.x = x;
     this->position.y = y;
 }
@@ -55,15 +55,17 @@ void GameObject::set_position(Vector2 pos) {
     this->position = pos;
 }
 
-Block::Block() : GameObject("block:block") {}
+Block::Block() : Block(GameObject("block:block")) {}
+
 Block::Block(GameObject& obj): GameObject(obj)
 {
+    m_collider = std::make_shared<physics::RectCollider>(3.0, 3.0);
     m_collider->set_position(obj.get_position());
     auto b_test = m_collider->get_bounds();
 }
 Block::~Block() {}
 
-void Block::set_position(int x, int y)
+void Block::set_position(double x, double y)
 {
     position = { x, y };
     m_collider->set_position(x, y);
@@ -85,11 +87,8 @@ Spike::~Spike() {}
 
 FollowCamera::FollowCamera(unsigned int w, unsigned int h) : FollowCamera(w, h, nullptr) {}
 
-FollowCamera::FollowCamera(unsigned int w, unsigned int h, std::shared_ptr<GameObject> subject)
-    : GameObject("entity:camera", 0, 0), m_width(w), m_height(h) {
-    
-    if (subject != nullptr) this->m_follows = subject;
-}
+FollowCamera::FollowCamera(unsigned int w, unsigned int h, GameObject* subject)
+    : GameObject("entity:camera", 0, 0), m_width(w), m_height(h), m_follows(subject) {}
 
 FollowCamera::~FollowCamera() {
     // Disconnect game object from camera
@@ -104,7 +103,7 @@ unsigned int FollowCamera::get_height() const {
     return m_height;
 }
 
-void FollowCamera::follow(std::shared_ptr<GameObject> subject) {
+void FollowCamera::follow(GameObject* subject) {
     if (subject == nullptr) return;
     this->m_follows = subject;
 }
@@ -119,9 +118,9 @@ void FollowCamera::move() {
     Vector2 p_pos = m_follows->get_position();
     unsigned int range_x = 10;
     unsigned int range_y = 4;
-    int max = position.y + range_y;
-    int min = position.y - range_y;
-    int p = std::clamp(p_pos.y, min, max);
+    double max = position.y + range_y;
+    double min = position.y - range_y;
+    double p = std::clamp(p_pos.y, min, max);
 
     // Resolve y position
     if (p == min) {
@@ -143,8 +142,8 @@ void FollowCamera::move() {
 }
 
 Vector2 FollowCamera::projection(const Vector2& vect) {
-    Vector2 i_hat(1, 0);
-    Vector2 j_hat(0, -1);
+    Vector2 i_hat(1.0, 0.0);
+    Vector2 j_hat(0.0, -1.0);
 
     // Transformed vector from argument of this method
     Vector2 t_vec = i_hat * vect.x + j_hat * vect.y;
@@ -152,14 +151,18 @@ Vector2 FollowCamera::projection(const Vector2& vect) {
     Vector2 t_pos = i_hat * position.x + j_hat * position.y;
 
     // Calculate world position for left top corner
-    Vector2 camera_origin = t_pos - Vector2(m_width / 2u, m_height / 2u);
+    Vector2 camera_origin = t_pos - Vector2((double) m_width / 2.0, (double) m_height / 2.0);
     // Get related coordinates
     Vector2 projection = t_vec - camera_origin;
     
     return projection;
 }
 
-Player::Player(): GameObject("entity:player") {}
+Player::Player(): GameObject("entity:player") {
+    m_velocity = Vector2(0.0, 0.0);
+    m_collider = std::make_shared<physics::RectCollider>(3.0, 3.0);
+    m_can_push_off = false;
+}
 
 Player::~Player() {
     //delete collider;
@@ -181,24 +184,33 @@ Vector2 Player::get_velocity() const
 }
 
 void Player::ground() {
-    // any condition ...
-    m_grounded = true;
+    m_can_push_off = true;
 }
 
 bool Player::grounded() const {
-    return m_grounded;
+    return m_can_push_off;
 }
 
 void Player::move() {
     this->position += m_velocity;
     m_collider->set_position(this->position);
+    m_velocity = Vector2(0, 0);
 }
 
-void Player::jump(int force) {
-    if (m_grounded /* or can add force using shard */) {
-        m_velocity += Vector2(0, force);
-        m_grounded = false;
-    }
+void Player::push_off(double force) {
+    if (!m_can_push_off && m_game_mode != MODE::AIRPLANE) return;
+    m_velocity += Vector2(0, force);
+    if (m_can_push_off) m_can_push_off = false;
+}
+
+void Player::change_game_mode(MODE mode)
+{
+    m_game_mode = mode;
+}
+
+Player::MODE Player::get_game_mode() const
+{
+    return m_game_mode;
 }
 
 std::shared_ptr<physics::RectCollider> Player::get_collider() const

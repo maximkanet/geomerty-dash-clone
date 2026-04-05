@@ -6,10 +6,9 @@
 #include "../physics/rect_collider.hpp"
 
 class Player : public GameObject {
-	Vector2 m_velocity = { 0, 0 };
-	std::shared_ptr<physics::RectCollider> m_collider = std::make_shared<physics::RectCollider>(3, 3);
-
-	bool m_grounded = false;
+	Vector2 m_velocity;
+	std::shared_ptr<physics::RectCollider> m_collider;
+	bool m_can_push_off;
 
 public:
 	enum MODE {
@@ -53,9 +52,19 @@ public:
 	void move();
 
 	/**
-	* Add jump force
+	* Add push force for player
 	*/
-	void jump(int force);
+	void push_off(double force);
+
+	/**
+	* Change game mode
+	*/
+	void change_game_mode(MODE mode);
+
+	/**
+	* Get game mode
+	*/
+	MODE get_game_mode() const;
 
 	/**
 	* Get player collider
@@ -63,7 +72,7 @@ public:
 	std::shared_ptr<physics::RectCollider> get_collider() const;
 
 private:
-	MODE game_mode = REGULAR;
+	MODE m_game_mode = REGULAR;
 };
 
 #endif // !MODELS_PLAYER_HPP

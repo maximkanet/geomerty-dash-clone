@@ -5,7 +5,7 @@
 #include <memory>
 
 class FollowCamera : public GameObject {
-	std::shared_ptr<GameObject> m_follows = nullptr;
+	GameObject* m_follows;
 	unsigned int m_width, m_height;
 public:
 	/**
@@ -16,7 +16,7 @@ public:
 	/**
 	* Create new camera with w - width and h - height and follow game object
 	*/
-	FollowCamera(unsigned int w, unsigned int h, std::shared_ptr<GameObject> subject);
+	FollowCamera(unsigned int w, unsigned int h, GameObject* subject);
 
 	~FollowCamera();
 	
@@ -33,7 +33,7 @@ public:
 	/**
 	* Follow the game object
 	*/
-	void follow(std::shared_ptr<GameObject> subject);
+	void follow(GameObject* subject);
 
 	/**
 	* Unfollow game object from the camera

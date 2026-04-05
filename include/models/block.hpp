@@ -6,7 +6,7 @@
 #include "../physics/rect_collider.hpp"
 
 class Block : public GameObject {
-	std::shared_ptr<physics::RectCollider> m_collider = std::make_shared<physics::RectCollider>(3, 3);
+	std::shared_ptr<physics::RectCollider> m_collider;
 public:
 	Block();
 	Block(GameObject& obj);
@@ -17,7 +17,7 @@ public:
 	/**
 	 * Set world positon
 	 */
-	void set_position(int x, int y);
+	void set_position(double x, double y);
 
 	/**
 	 * Set world position
