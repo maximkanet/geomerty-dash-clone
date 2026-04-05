@@ -5,10 +5,13 @@
 #include <thread>
 #include <string>
 #include <map>
+#include <list>
 
 #include "renderer/renderer.hpp"
 #include "models/player.hpp"
 #include "models/follow_camera.hpp"
+#include "models/block.hpp"
+#include "models/spike.hpp"
 
 // Asset extension
 #define ASSET_EXT ".asset"
@@ -18,10 +21,10 @@
 #define ASSET_BLOCK "block"
 #define ASSET_SPIKE "spike"
 
-#define ASSET_MENU_LEFT_ARROW_TRANSPARENT ""
-#define ASSET_MENU_LEFT_ARROW ""
-#define ASSET_MENU_RIGHT_ARROW_TRANSPARENT ""
-#define ASSET_MENU_RIGHT_ARROW ""
+#define ASSET_MENU_LEFT_ARROW_TRANSPARENT "left_arrow"
+#define ASSET_MENU_LEFT_ARROW "left_arrow"
+#define ASSET_MENU_RIGHT_ARROW_TRANSPARENT "right_arrow"
+#define ASSET_MENU_RIGHT_ARROW "right_arrow"
 
 /**
 * The game class
@@ -57,21 +60,26 @@ public:
 	*/
 	class Level {
 		/**
+		* ========= Level metadata =========
+		*/
+		std::string m_path_to_level;
+		std::streampos m_head_ends_at = 0;
+		/**
 		* The name of the level
 		*/
 		std::string m_name;
+		std::string m_difficulty = "normal";
+		bool m_is_completed = false;
 
 		/**
-		* ========= Level metadata =========
+		* ========= Level data ============
 		*/
 		unsigned int m_attempts_number = 0;
-		std::string m_difficulty = "normal";
-		Vector2* m_record_point = nullptr;
-
+		Vector2 m_spawn_point;
 		/**
 		* Level objects
 		*/
-		std::vector<GameObjectType> m_game_objects;
+		std::vector<GameObject> m_game_objects;
 
 		/**
 		* Level special objects
@@ -86,6 +94,8 @@ public:
 		*/
 		bool m_loaded = false;
 
+		friend Game;
+
 	public:
 		/**
 		* Create new level intance
@@ -97,6 +107,11 @@ public:
 		* Get level name
 		*/
 		std::string get_name() const;
+
+		/**
+		* Get player spawn point
+		*/
+		Vector2 get_spawn_point() const;
 
 		/**
 		* Load full level data, means data about game objects
@@ -112,6 +127,11 @@ public:
 		* Returns true if this level was loaded false otherwise
 		*/
 		bool loaded() const;
+
+		/**
+		* Setup level. Configure camera, set position for player.
+		*/
+		void setup();
 
 		/**
 		* Save level progress
@@ -151,13 +171,13 @@ public:
 		/**
 		* Get environment
 		*/
-		std::vector<GameObjectType> get_environment() const;
+		std::vector<GameObject> get_environment() const;
 	};
 
 	/**
 	* Load assets from directory
 	*/
-	void load_assets(std::string from_dir);
+	void load_assets(std::string from_dir, std::vector<std::string>& assets);
 
 	/**
 	* Get asset pointer
@@ -167,12 +187,12 @@ public:
 	/**
 	* Load levels using data about levels from meta file
 	*/
-	void load_levels(std::string levels_dir, std::string meta_file_path);
+	void load_levels(std::string data_dir, std::string meta_file_path);
 
 	/**
 	* Get current loaded level
 	*/
-	std::shared_ptr<Level> get_level() const;
+	std::list<Game::Level>::iterator get_level() const;
 
 	/**
 	* Load player data
@@ -230,6 +250,11 @@ public:
 	bool has_levels() const;
 
 	/**
+	* Initialize levels iterator
+	*/
+	void init_levels_iterator();
+
+	/**
 	* Get terminal renderer
 	*/
 	std::shared_ptr<TerminalRenderer> get_renderer() const;
@@ -265,11 +290,11 @@ private:
 	Scene::SceneName m_current_scene = Scene::NONE;
 	Signal::SignalType m_current_signal = Signal::NONE;
 
-	std::vector<Level> m_levels;
-	std::vector<Level>::const_iterator m_levels_iterator = m_levels.end();
+	std::list<Level> m_levels;
+	std::list<Level>::iterator m_levels_iterator = m_levels.end();
 
-	std::shared_ptr<TerminalRenderer> m_renderer_ptr;
-	std::shared_ptr<Player> m_player_ptr;
+	std::shared_ptr<TerminalRenderer> m_renderer_ptr = nullptr;
+	std::shared_ptr<Player> m_player_ptr = std::make_shared<Player>();
 
 	/**
 	* Error messages. Messages from exceptions
