@@ -4,7 +4,7 @@
 #include "game_object.hpp"
 
 class Player : public GameObject {
-	Vector2 velocity = { 0.0, 0.0 };
+	Vector2 m_velocity = { 0.0, 0.0 };
 	//RectCollider* collider = new RectCollider(10, 10);
 
 	double m_gravity = 0.1;

@@ -1,6 +1,8 @@
 #include "../include/models/game_object.hpp"
 #include "../include/models/player.hpp"
 #include "../include/models/follow_camera.hpp"
+#include "../include/models/block.hpp"
+#include "../include/models/spike.hpp"
 
 GameObject::GameObject(const char* name): GameObject(name, 0.0, 0.0) {}
 
@@ -38,6 +40,12 @@ void GameObject::set_position(double x, double y) {
 void GameObject::set_position(Vector2 pos) {
     this->position = pos;
 }
+
+Block::Block() : GameObject("block:block") {}
+Block::~Block() {}
+
+Spike::Spike() : GameObject("block:spike") {}
+Spike::~Spike() {}
 
 FollowCamera::FollowCamera(unsigned int w, unsigned int h) : FollowCamera(w, h, nullptr) {}
 
@@ -77,12 +85,18 @@ void FollowCamera::move() {
 Vector2 FollowCamera::projection(const Vector2& vect) {
     Vector2 i_hat = {1.0, 0.0};
     Vector2 j_hat = {0.0, -1.0};
+
+    // Transformed vector from argument of this method
+    Vector2 t_vec = i_hat * vect.x + j_hat * vect.y;
+    // Transformed camera position
+    Vector2 t_pos = i_hat * position.x + j_hat * position.y;
+
     // Calculate world position for left top corner
-    Vector2 left_top_corner = this->position - Vector2{ (double) m_width / 2, (double) m_height / 2 };
+    Vector2 camera_origin = t_pos - Vector2{ (double) m_width / 2, (double) m_height / 2 };
     // Get related coordinates
-    Vector2 projection = vect - left_top_corner;
+    Vector2 projection = t_vec - camera_origin;
     
-    return i_hat * projection.x + j_hat * projection.y;
+    return projection;
 }
 
 Player::Player(): GameObject("entity:player") {}
@@ -105,13 +119,13 @@ bool Player::grounded() const {
 }
 
 void Player::move() {
-    if(!m_grounded) this->velocity -= { 0.0, m_gravity };
-    this->position += velocity;
+    if(!m_grounded) this->m_velocity -= { 0.0, m_gravity };
+    this->position += m_velocity;
 }
 
 void Player::jump(double force) {
     if (m_grounded /* or can add force using shard */) {
-        velocity += Vector2(0, force);
+        m_velocity += Vector2(0, force);
         m_grounded = false;
     }
 }
