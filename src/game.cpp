@@ -237,6 +237,7 @@ void Game::next_level_attempt()
 	l->m_current_attempt++;
 	m_player.set_position(l->m_spawn_point);
 	m_player.set_velocity({ 0.0, 0.0 });
+	l->m_camera->set_position(l->m_spawn_point);
 }
 
 //
@@ -374,7 +375,7 @@ void Game::handle_input_for_level(int ch)
 	else if (ch == ' ') {
 		// Jump button
 		// Process player jump
-		m_player.push_off(1.0);
+		m_player.push_off(6.0);
 	}
 	else if (ch == 'o') {
 		m_player.add_velocity({ 0, 1 });
@@ -459,7 +460,7 @@ void Game::render()
 void Game::update()
 {
 	std::lock_guard<std::mutex> lock(m_mtx);
-	//m_player.add_velocity(Vector2(0, -1)); // Apply gravity
+	m_player.add_velocity(Vector2(0, -1)); // Apply gravity
 	m_player.move();
 
 	//m_cvar.notify_one();
@@ -474,6 +475,7 @@ void Game::update()
 	Vector2 bottom_boundary = boundaries[3];
 	Vector2 top_ground_boundary = { 0.0, 0.5 };
 	if (top_ground_boundary.y - bottom_boundary.y >= 0) {
+		m_player.ground();
 		m_player.add_velocity({ 0.0, top_ground_boundary.y - bottom_boundary.y });
 		m_player.move();
 	}
@@ -506,7 +508,9 @@ void Game::update()
 			}
 		}
 		else {
-			//must_die = true;
+
+			must_die = true;
+
 			if (normal.x > 0) {
 				// Move left
 				m_player.add_velocity(Vector2{ -intersection.x, 0 });
@@ -516,7 +520,7 @@ void Game::update()
 				m_player.add_velocity(Vector2{ intersection.x, 0 });
 			}
 
-			//break;
+			break;
 		}
 
 		// Move if collision detected
@@ -529,8 +533,8 @@ void Game::update()
 		//m_cvar.notify_all();
 	}
 	auto c = m_levels_iterator->m_camera;
-	if (c != nullptr)
-		c->move();
+	if (c != nullptr) c->move();
+	//m_cvar.notify_all();
 }
 
 void Game::input(int ch)
