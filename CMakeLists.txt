@@ -4,4 +4,15 @@ project(Game LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(app "src/main.cpp" "include/terminal.hpp"  "src/terminal.cpp" "include/game.hpp" "src/game.cpp")
+add_executable(app 
+# Header files
+"include/terminal.hpp"
+"include/game.hpp"
+"include/vector2.hpp"
+"include/models.hpp"
+# Source files
+"src/main.cpp"
+"src/terminal.cpp"
+"src/vector2.cpp"
+"src/models.cpp"
+"src/game.cpp")
