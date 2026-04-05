@@ -1,4 +1,5 @@
-#pragma once
+#ifndef VECTOR2_HPP // include guard
+#define VECTOR2_HPP
 
 /**
 * Two-dimensional vector (x, y)
@@ -48,3 +49,5 @@ struct Vector2 {
     friend Vector2 operator*(const Vector2& left, const double scalar);
     friend Vector2 operator*(const double scalar, const Vector2& right);
 };
+
+#endif // !VECTOR2_HPP
