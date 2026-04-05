@@ -110,12 +110,41 @@ int main(int argc, char* argv[]) {
     //     std::cout << "Configure window size ..." << std::endl;
     //     return 0;
     // }
+    try {
+        LinuxInputManager im;
+        std::vector<char> pressed_keys;
+        // im.add_event_handler(KeyEvent::KEY_PRESSED, [](KeyEvent e){
 
-    std::thread traectory(draw_traectory);
-    std::thread compute(handle_trajectory);
-
-    traectory.join();
-    compute.join();
+        // });
+        init();
+        raw(true);
+        display_cursor(false);
+        while(true) {
+            im.handle();
+            if(im.get(IM_Q)) break;
+            if(im.get(IM_W)) pressed_keys.push_back('W');
+            if(im.get(IM_A)) pressed_keys.push_back('A');
+            if(im.get(IM_S)) pressed_keys.push_back('S');
+            if(im.get(IM_D)) pressed_keys.push_back('D');
+            if(!pressed_keys.empty()) {
+                std::stringstream ss;
+                ss << "Pressed: ";
+                for(char key: pressed_keys) {
+                    ss << key << ", ";
+                }
+                ss << "\n";
+                clear();
+                set_text(ss.str(), 0, 0);
+                refresh();
+            } 
+            pressed_keys.clear();
+        }
+        display_cursor(true);
+        raw(false);
+        endwin();
+    } catch (InputManagerException e) {
+        std::cerr << e.what() << std::endl;
+    }
 
     return 0;
 }
