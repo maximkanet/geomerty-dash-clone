@@ -14,3 +14,9 @@ add_executable(app
 "src/terminal.cpp"
 "src/vector2.cpp"
 )
+
+# Copy the files during the configure step
+file(COPY "${CMAKE_SOURCE_DIR}/assets/" 
+	DESTINATION "${CMAKE_BINARY_DIR}/assets")
+file(COPY "${CMAKE_SOURCE_DIR}/data/" 
+	DESTINATION "${CMAKE_BINARY_DIR}/data")
