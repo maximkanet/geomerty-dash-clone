@@ -147,14 +147,13 @@ Vector2 FollowCamera::projection(const Vector2& vect) {
 
     // Transformed vector from argument of this method
     Vector2 t_vec = i_hat * vect.x + j_hat * vect.y;
-    // Transformed camera position
-    Vector2 t_pos = i_hat * position.x + j_hat * position.y;
+    // The camera left top corner in world space
+    Vector2 c_origin = position + Vector2((double)m_width / 2.0 * -1.0, (double)m_height / 2.0);
+    // Camera position projection to 
+    Vector2 t_c_pos = i_hat * c_origin.x + j_hat * c_origin.y;
+    // Get value that represents coordinates in terminal space
+    Vector2 projection = t_vec - t_c_pos;
 
-    // Calculate world position for left top corner
-    Vector2 camera_origin = t_pos - Vector2((double) m_width / 2.0, (double) m_height / 2.0);
-    // Get related coordinates
-    Vector2 projection = t_vec - camera_origin;
-    
     return projection;
 }
 

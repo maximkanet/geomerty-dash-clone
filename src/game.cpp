@@ -301,9 +301,11 @@ void Game::render_level(Frame* frame) {
 	auto& env_objs = m_levels_iterator->m_game_objects;
 
 	// Draw ground
-	Vector2 ground_screen_pos = camera_ptr->projection({ camera_ptr->get_position().x - (int) camera_ptr->get_width() / 2, 0 });
+	Vector2 ground_screen_pos = camera_ptr->projection({ camera_ptr->get_position().x - (int) camera_ptr->get_width() / 2, 0.0 });
 	frame->rect(ground_screen_pos.x, ground_screen_pos.y, camera_ptr->get_width(), 1, '@', color::hex(DEFAULT_BACKGROUND_COLOR), color::hex(0x606c38));
 
+	Vector2 origin_proj = camera_ptr->projection({ 0.0, 0.0 });
+	frame->rect(origin_proj.x, origin_proj.y, 1, 1, '*', color::hex(DEFAULT_BACKGROUND_COLOR), color::hex(0x606c38));
 
 	// The lambda function for drawing sprites if on screen
 	auto draw_obj = [this, &camera_ptr, &frame](GameObject& obj) -> void {
@@ -311,8 +313,7 @@ void Game::render_level(Frame* frame) {
 		Vector2 proj = camera_ptr->projection(obj.get_position());
 
 		// Get left and rigth corner coordinates
-		Vector2 top_left = proj - Vector2((double)asset.get_width() / 2, 
-			(double)asset.get_height() / 2);
+		Vector2 top_left = proj - Vector2(asset.get_width() / 2, asset.get_height() / 2);
 
 		// Draw image
 		frame->draw_image((int)top_left.x, (int)top_left.y, asset);
@@ -335,26 +336,26 @@ void Game::render_level(Frame* frame) {
 	Vector2 proj = camera_ptr->projection(att_lable_pos);
 	frame->set_text(proj.x, proj.y, ss.str());
 
-	//// Draw debug info
-	//ss.clear();
+	// Draw debug info
+	ss.clear();
 
-	//ss << "Player at: [" << m_player.get_position().x;
-	//ss << ", " << m_player->get_position().y << "]";
-	//ss << '\n';
-	//ss << "Camera at: [";
-	//ss << camera_ptr->get_position().x << ", ";
-	//ss << camera_ptr->get_position().y << "]";
-	//ss << '\n';
+	ss << "Player at: [" << m_player.get_position().x;
+	ss << ", " << m_player.get_position().y << "]";
+	ss << '\n';
+	ss << "Camera at: [";
+	ss << camera_ptr->get_position().x << ", ";
+	ss << camera_ptr->get_position().y << "]";
+	ss << '\n';
 
-	//auto p_bounds = m_player->get_collider()->get_bounds();
+	auto p_bounds = m_player.get_collider()->get_bounds();
 
-	//ss << "Player bounds: \n";
-	//ss << "Left top: (" << p_bounds[0].x << ", " << p_bounds[0].y << ")\n";
-	//ss << "Right top: (" << p_bounds[1].x << ", " << p_bounds[1].y << ")\n";
-	//ss << "Right bottom: (" << p_bounds[2].x << ", " << p_bounds[2].y << ")\n";
-	//ss << "Left bottom: (" << p_bounds[3].x << ", " << p_bounds[3].y << ")\n";
+	ss << "Player bounds: \n";
+	ss << "Left top: (" << p_bounds[0].x << ", " << p_bounds[0].y << ")\n";
+	ss << "Right top: (" << p_bounds[1].x << ", " << p_bounds[1].y << ")\n";
+	ss << "Right bottom: (" << p_bounds[2].x << ", " << p_bounds[2].y << ")\n";
+	ss << "Left bottom: (" << p_bounds[3].x << ", " << p_bounds[3].y << ")\n";
 
-	//frame->set_text(0, 0, ss.str());
+	frame->set_text(0, 0, ss.str());
 }
 
 void Game::handle_input_for_level(int ch)
@@ -469,6 +470,14 @@ void Game::update()
 	bool must_die = false;
 	Vector2 intersection;
 
+	auto boundaries = m_player.get_collider()->get_bounds();
+	Vector2 bottom_boundary = boundaries[3];
+	Vector2 top_ground_boundary = { 0.0, 0.5 };
+	if (top_ground_boundary.y - bottom_boundary.y >= 0) {
+		m_player.add_velocity({ 0.0, top_ground_boundary.y - bottom_boundary.y });
+		m_player.move();
+	}
+
 	for (auto& o : env) {
 		if (o.get_name() != "block:block") continue;
 
@@ -515,13 +524,13 @@ void Game::update()
 		//m_cvar.notify_all();
 	}
 
-	if(m_levels_iterator->m_camera)
-		m_levels_iterator->m_camera->set_position(m_player.get_position());
-
 	if (must_die) {
 		next_level_attempt();
 		//m_cvar.notify_all();
 	}
+	auto c = m_levels_iterator->m_camera;
+	if (c != nullptr)
+		c->move();
 }
 
 void Game::input(int ch)
