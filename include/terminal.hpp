@@ -1,123 +1,115 @@
+/*
+* Reference from ncurses library
+* Author: Maksym Zavada
+*/
+
 #include <iostream>
 #include <vector>
 #include <string>
 
 #ifdef _WIN32
-	#include <conio.h>
 	#include <windows.h>
 #else
 	#include <termios.h>
 	#include <unistd.h>
 	#include <sys/ioctl.h>
-#endif //  _WIN32
+#endif
+
+/* Main buffer */
+extern std::vector<std::string> BUFFER;
 
 /*
-* Singletone Terminal class
-*
-* Reference from ncurses lib
+* Virtual buffer
 */
-class Terminal {
-	std::vector<std::string> buffer;
-	std::vector<std::string> virtual_buffer;
+extern std::vector<std::string> VIRTUAL_BUFFER;
 
-	int screen_cols;
-	int screen_rows;
+/* Columns and lines number */
+extern int COLS, ROWS;
 
-	Terminal();
-	Terminal(Terminal& other) = delete;
-	void operator=(const Terminal& o) = delete;
-public:
-	static Terminal* getInstance();
+/*
+* Initialize terminal
+*/
+void init();
 
-	/*
-	* Get terminal columns number
-	*/
-	int get_cols() {
-		return screen_cols;
-	}
+/*
+* Get maximum width and height of terminal
+*/
+std::pair<size_t, size_t> get_max_xy();
 
-	/*
-	* Get terminal lines number
-	*/
-	int get_rows() {
-		return screen_rows;
-	}
+/*
+* Set raw mode for terminal
+*/
+void raw(bool enable);
 
-	/*
-	* Check terminal size
-	*/
-	void refresh_terminal_size();
+/*
+* Refresh terminal size
+*/
+void refresh_terminal_size();
 
-	/*
-	* Enable or disable raw mode on the terminal/console
-	*/
-	void raw(bool enable);
+// ! ===== INPUT =======
 
-	// ! ===== INPUT =======
+/*
+* Get char from input
+*/
+int get_char();
 
-	/*
-	* Get char from input
-	*/
-	int get_char();
+// ! ===== CURSOR ======
 
-	// ! ===== CURSOR ======
+/*
+* Move cursor
+*/
+void move_cursor(int x, int y);
 
-	/*
-	* Move cursor to specific position
-	*/
-	void move_cursor(int x, int y);
+/*
+* Display or hide cursor
+*/
+void display_cursor(bool display);
 
-	/*
-	* Display or hide cursor
-	*/
-	void display_cursor(bool display = true);
+/*
+* Refresh screen
+*/
+void refresh();
 
-	/*
-	* Refresh screen
-	*/
-	void refresh();
+/*
+* Clear terminal and virtual buffer
+*/
+void clear();
 
-	/*
-	* Clear color
-	*/
-	void clear();
+/*
+* Set cursor color
+*/
+void color(int col);
 
-	/*
-	* Set cursor color
-	*/
-	void color(int col);
+/*
+* Set background cursor color
+*/
+void background(int col);
 
-	/*
-	* Set background cursor color
-	*/
-	void background(int col);
+/*
+* Reset colors
+*/
+void reset();
 
-	/*
-	* Reset colors
-	*/
-	void reset();
+//! ======== WORK WITH TEXT ========
 
-	//! ======== WORK WITH TEXT ========
+/*
+* Set text
+*/
+void set_text(std::string text, int x, int y);
 
-	/*
-	* Print text
-	*/
-	void set_text(const std::string& text, int x, int y);
+//! ======= WORK WITH PIXELS =======
 
-	//! ======= WORK WITH PIXELS =======
+/*
+* Set pixel in the specified point
+*/
+void set_pixel(char ch, int x, int y);
 
-	/*
-	* Set the pixel in the specified point
-	*/
-	void set_pixel(char ch, int x, int y);
+/*
+* Get pixel from specified point
+*/
+char get_pixel(int x, int y);
 
-	/*
-	* Get the pixel from specified point
-	*/
-	char get_pixel(int x, int y);
-
-	/*
-	* Check if the pixel is available in the buffer
-	*/
-	bool pixel_exists(int x, int y);
-};
+/*
+* Check if the pixel is available in the buffer
+*/
+bool pixel_exists(int x, int y);

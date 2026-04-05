@@ -1,44 +1,21 @@
-#include "../include/screen.hpp"
+#include "../include/terminal.hpp"
 
-Terminal::Terminal() {}
+std::vector<std::string> BUFFER;
+std::vector<std::string> VIRTUAL_BUFFER;
 
-Terminal* Terminal::getInstance() {
-	/*
-	* Terminal instance
-	*/
-	static Terminal* instance = nullptr;
+int COLS = 0, ROWS = 0;
 
-	if(!instance) {
-		instance = new Terminal();
-	}
-	return instance;
+void init() {
+	refresh_terminal_size();
 }
 
-void Terminal::refresh_terminal_size() {
-	struct winsize w;
-
-    // Get the window size
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == -1) {
-		// Error getting terminal size ...
-        // std::cerr << "Error getting terminal size" << std::endl;
-        w.ws_col = 100;
-		w.ws_row = 100;
-    }
-	this->screen_cols = w.ws_col;
-	this->screen_rows = w.ws_row;
-	// Resize screen
-	buffer = std::vector<std::string>(screen_rows, std::string(screen_cols, ' '));
-	virtual_buffer = std::vector<std::string>(screen_rows, std::string(screen_cols, ' '));
-}
-
-void Terminal::raw(bool set)
-{
-#ifdef _WIN32
+void raw(bool enable) {
+	#ifdef _WIN32
 	HANDLE hStdin = GetStdHandle(STD_INPUT_HANDLE);
 	DWORD mode;
 	GetConsoleMode(hStdin, &mode);
 
-	if (set) {
+	if (enable) {
 		mode &= ~(ENABLE_LINE_INPUT | ENABLE_ECHO_INPUT | ENABLE_PROCESSED_INPUT);
 	}
 	else {
@@ -46,25 +23,44 @@ void Terminal::raw(bool set)
 	}
 
 	SetConsoleMode(hStdin, mode);
-#else
-	// if(set) {
-	// 	tcgetattr(STDIN_FILENO, &orig_termios);
-	// 	// atexit();
-
-	// 	termios raw = orig_termios;
-	// 	raw.c_lflag &= ~(ECHO | ICANON | ISIG | IEXTEN);
-	// 	raw.c_iflag &= ~(BRKINT | INPCK | ISTRIP | IXON | ICRNL);
-	// 	raw.c_oflag &= ~(OPOST);
-	// 	raw.c_cflag |= (CS8);
-
-	// 	tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
-	// } else {
-	// 	tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
-	// }
-#endif
+	#else
+	enable ? system("stty raw") : system("stty cooked");
+	#endif
 }
 
-int Terminal::get_char() {
+std::pair<size_t, size_t> get_max_xy() {
+	size_t cols, rows;
+	
+	#ifdef _WIN32
+	CONSOLE_SCREEN_BUFFER_INFO csbi;
+  
+    GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &csbi);
+    cols = csbi.srWindow.Right - csbi.srWindow.Left + 1;
+    rows = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
+	#else
+	winsize w;
+	if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == -1) {
+		// Error getting terminal size ...
+        // std::cerr << "Error getting terminal size" << std::endl;
+        w.ws_col = 0;
+		w.ws_row = 0;
+    }
+	cols = w.ws_col;
+	rows = w.ws_row;
+	#endif
+	return std::make_pair(cols, rows);
+}
+
+void refresh_terminal_size() {
+	auto xy = get_max_xy();
+	COLS = xy.first;
+	ROWS = xy.second;
+	// Resize screen
+	BUFFER.resize(ROWS, std::string(COLS, ' '));
+	VIRTUAL_BUFFER.resize(ROWS, std::string(COLS, ' '));
+}
+
+int get_char() {
 	#ifdef _WIN32
 		return _getch();
 	#else
@@ -72,11 +68,11 @@ int Terminal::get_char() {
 	#endif
 }
 
-void Terminal::move_cursor(int x, int y) {
-	std::cout << "\033[" << y << ";" << x << "H";
+void move_cursor(int x, int y) {
+    std::cout << "\033[" << y << ";" << x << "H";
 }
 
-void Terminal::display_cursor(bool display) {
+void display_cursor(bool display = true) {
 	if(display) {
 		std::cout << "\033[?25h";
 	} else {
@@ -84,80 +80,83 @@ void Terminal::display_cursor(bool display) {
 	}
 }
 
-void Terminal::refresh()
-{
-	for(size_t row = 0; row < screen_rows; ++row) {
-		for(size_t col = 0; col < screen_cols; ++col) {
-			if(buffer[row][col] != virtual_buffer[row][col]) {
-				buffer[row][col] = virtual_buffer[row][col];
-				move_cursor(row+1, col+1);
-				std::cout << buffer[row][col];
+void refresh() {
+	// TODO: Fix render bug
+    for(size_t r = 0; r < ROWS; ++r) {
+        for(size_t c = 0; c < COLS; ++c) {
+			if(BUFFER[r][c] != VIRTUAL_BUFFER[r][c]) {
+            	int x = c, y = r;
+				std::cout << "\033[" << y << ";" << x << "H" << VIRTUAL_BUFFER[r][c];
+				BUFFER[r][c] = VIRTUAL_BUFFER[r][c];
 			}
+			// int x = c, y = r;
+            // 	std::cout << "\033[" << y << ";" << x << "H" << VIRTUAL_BUFFER[r][c];
+        }
+    }
+}
+
+void clear() {
+    std::cout << "\033[2J";
+    move_cursor(1, 1);
+    for(size_t row = 0; row < ROWS; ++row) {
+		for(size_t col = 0; col < COLS; ++col) {
+			BUFFER[row][col] = ' '; 
+			VIRTUAL_BUFFER[row][col] = ' '; 
 		}
 	}
 }
 
-void Terminal::clear()
-{
-	std::cout << "\033[2J";
-
-	move_cursor(1, 1);
-
-	for(size_t row = 0; row < screen_rows; ++row) {
-		for(size_t col = 0; col < screen_cols; ++col) {
-			virtual_buffer[row][col] = ' ';
-			// TODO: set main buffer 
-		}
-	}
-}
-
-void Terminal::color(int col)
-{
+void color(int col) {
 	auto s_col = std::to_string(col);
 	std::cout << "\x1B[38;5;" + s_col + "m";
 }
 
-void Terminal::background(int col)
-{
+void background(int col) {
 	auto s_col = std::to_string(col);
 	std::cout << "\x1B[48;5;" + s_col + "m";
 }
 
-void Terminal::reset()
-{
+void reset() {
 	// ANSI color reset
 	std::cout << "\x1B[m";
 }
 
-void Terminal::set_text(const std::string& text, int x, int y)
-{
-	// if (x < 0 || x >= screen_cols || y < 0 || y >= screen_rows) 
-	// 	throw std::invalid_argument("Invalid point coordinates.");
-
-	for (size_t i = 0; i < text.size(); ++i) {
-		if (text[i] == '\n') ++y;
-		if (x + i >= screen_cols || y >= screen_rows) break;
-		virtual_buffer[y][x + i] = text[i];
+void set_text(std::string text, int x, int y) {
+    size_t i = 0;
+	size_t c_col = x;
+	while(i < text.size()) {
+		char chr = text[i];
+		if(chr == '\n') {
+			// Go to next line
+			++y; c_col = x;
+			// If line not on the screen then break the loop
+			if(y >= COLS) break;
+			++i; // skip `\n`
+			continue;
+		}
+		// If the char on the screen write it to virtual buffer	
+		if(c_col < COLS) VIRTUAL_BUFFER[y][c_col] = chr;
+		++i;
+		++c_col;
 	}
 }
 
-void Terminal::set_pixel(char ch, int x, int y)
-{
-	if (x < 0 || x >= screen_cols || y < 0 || y >= screen_rows) 
-	// 	throw std::invalid_argument("Invalid point coordinates.");
-		return;
-
-	virtual_buffer[y][x] = ch;
-}
-
-char Terminal::get_pixel(int x, int y)
-{
-	if (x < 0 || x >= screen_cols || y < 0 || y >= screen_rows) 
+void set_pixel(char ch, int x, int y) {
+	if (x < 0 || x >= COLS || y < 0 || y >= ROWS) 
 		throw std::invalid_argument("Invalid point coordinates.");
 
-	return buffer[y][x];
+    VIRTUAL_BUFFER[y][x] = ch;
 }
 
-bool Terminal::pixel_exists(int x, int y) {
-	return !(x < 0 || x >= screen_cols || y < 0 || y >= screen_rows);
+char get_pixel(int x, int y) {
+	if (x < 0 || x >= COLS || y < 0 || y >= ROWS) 
+		throw std::invalid_argument("Invalid point coordinates.");
+
+	return BUFFER[y][x];
+}
+
+bool pixel_exists(int x, int y) {
+	bool on_the_visible_line = x >= 0 && x < COLS;
+	bool line_is_visible = y >= 0 && y < ROWS;
+	return on_the_visible_line && line_is_visible;
 }
