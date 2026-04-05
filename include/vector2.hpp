@@ -4,9 +4,9 @@
 * Two-dimensional vector (x, y)
 */
 struct Vector2 {
-    float x, y;
+    double x, y;
     
-    Vector2(float x, float y);
+    Vector2(double x, double y);
     Vector2();
 
     /**
@@ -32,19 +32,19 @@ struct Vector2 {
     /**
      * Dor product of the two vectors
      */
-    static float dot(Vector2& first, Vector2& second);
+    static double dot(Vector2& first, Vector2& second);
 
     Vector2& operator= (const Vector2& other);
     Vector2& operator+=(const Vector2& other);
     Vector2& operator-=(const Vector2& other);
-    Vector2& operator*=(const float scalar);
-    Vector2& operator/=(const float scalar);
+    Vector2& operator*=(const double scalar);
+    Vector2& operator/=(const double scalar);
     
     friend Vector2 operator+(const Vector2& left, const Vector2& right);
     friend Vector2 operator-(const Vector2& left, const Vector2& right);
     
-    friend Vector2 operator/(const Vector2& left, const float scalar);
-    friend Vector2 operator/(const float scalar, const Vector2& right);
-    friend Vector2 operator*(const Vector2& left, const float scalar);
-    friend Vector2 operator*(const float scalar, const Vector2& right);
+    friend Vector2 operator/(const Vector2& left, const double scalar);
+    friend Vector2 operator/(const double scalar, const Vector2& right);
+    friend Vector2 operator*(const Vector2& left, const double scalar);
+    friend Vector2 operator*(const double scalar, const Vector2& right);
 };
