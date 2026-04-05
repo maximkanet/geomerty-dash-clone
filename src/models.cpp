@@ -2,47 +2,48 @@
 #include "../include/models/player.hpp"
 #include "../include/models/follow_camera.hpp"
 
-GameObjectType::GameObjectType(const char* name): GameObjectType(name, 0.0, 0.0) {}
+GameObject::GameObject(const char* name): GameObject(name, 0.0, 0.0) {}
 
-GameObjectType::GameObjectType(const char* name, const Vector2& vec) 
-    : GameObjectType(name, 0.0, 0.0) {}
+GameObject::GameObject(const char* name, const Vector2& vec) 
+    : GameObject(name, 0.0, 0.0) {}
 
-GameObjectType::GameObjectType(const char* name, double x, double y) {
+GameObject::GameObject(const char* name, double x, double y) {
     this->name = name;
     this->position = { x, y };
 }
 
-std::string GameObjectType::get_name() const {
+std::string GameObject::get_name() const {
     return name;
 }
 
-std::string GameObjectType::get_group_only() const {
+std::string GameObject::get_group_only() const {
     size_t i = name.find(':');
     return (i != std::string::npos) ? name.substr(0, i) : "";
 }
 
-std::string GameObjectType::get_name_only() const {
+std::string GameObject::get_name_only() const {
     size_t i = name.find(':');
     return i != std::string::npos ? name.substr(i + 1) : name;
 }
 
-Vector2 GameObjectType::get_position() const
+Vector2 GameObject::get_position() const
 {
     return position;
 }
 
-void GameObjectType::set_position(double x, double y) {
+void GameObject::set_position(double x, double y) {
     this->position.x = x;
     this->position.y = y;
 }
-void GameObjectType::set_position(Vector2 pos) {
+void GameObject::set_position(Vector2 pos) {
     this->position = pos;
 }
 
 FollowCamera::FollowCamera(unsigned int w, unsigned int h) : FollowCamera(w, h, nullptr) {}
 
-FollowCamera::FollowCamera(unsigned int w, unsigned int h, GameObjectType* subject) 
-    : GameObjectType("entity:camera", 0, 0), m_width(w), m_height(h) {
+FollowCamera::FollowCamera(unsigned int w, unsigned int h, std::shared_ptr<GameObject> subject)
+    : GameObject("entity:camera", 0, 0), m_width(w), m_height(h) {
+    
     if (subject != nullptr) this->m_follows = subject;
 }
 
@@ -59,7 +60,7 @@ unsigned int FollowCamera::get_height() const {
     return m_height;
 }
 
-void FollowCamera::follow(GameObjectType* subject) {
+void FollowCamera::follow(std::shared_ptr<GameObject> subject) {
     if (subject == nullptr) return;
     this->m_follows = subject;
 }
@@ -84,7 +85,7 @@ Vector2 FollowCamera::projection(const Vector2& vect) {
     return i_hat * projection.x + j_hat * projection.y;
 }
 
-Player::Player(): GameObjectType("entity:player") {}
+Player::Player(): GameObject("entity:player") {}
 
 Player::~Player() {
     //delete collider;

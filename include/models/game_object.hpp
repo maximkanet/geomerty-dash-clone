@@ -12,7 +12,7 @@
 * GameObject must have follows name structure: <grounp>:<name>
 * For instance: entity:player, block:base_block
 */
-class GameObjectType {
+class GameObject {
 	/**
 	 * The object name
 	 */
@@ -24,9 +24,9 @@ protected:
 	Vector2 position;
 
 public:
-	GameObjectType(const char* name);
-	GameObjectType(const char* name, const Vector2& vec);
-	GameObjectType(const char* name, double x, double y);
+	GameObject(const char* name);
+	GameObject(const char* name, const Vector2& vec);
+	GameObject(const char* name, double x, double y);
 
 	/**
 	 * Get object name

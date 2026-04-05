@@ -3,7 +3,7 @@
 
 #include "game_object.hpp"
 
-class Player : public GameObjectType {
+class Player : public GameObject {
 	Vector2 velocity = { 0.0, 0.0 };
 	//RectCollider* collider = new RectCollider(10, 10);
 

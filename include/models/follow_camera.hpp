@@ -2,9 +2,10 @@
 #define MODELS_FOLLOW_CAMERA_HPP
 
 #include "game_object.hpp"
+#include <memory>
 
-class FollowCamera : public GameObjectType {
-	GameObjectType* m_follows = nullptr;
+class FollowCamera : public GameObject {
+	std::shared_ptr<GameObject> m_follows = nullptr;
 	unsigned int m_width, m_height;
 public:
 	/**
@@ -15,7 +16,7 @@ public:
 	/**
 	* Create new camera with w - width and h - height and follow game object
 	*/
-	FollowCamera(unsigned int w, unsigned int h, GameObjectType* subject);
+	FollowCamera(unsigned int w, unsigned int h, std::shared_ptr<GameObject> subject);
 
 	~FollowCamera();
 	
@@ -32,7 +33,7 @@ public:
 	/**
 	* Follow the game object
 	*/
-	void follow(GameObjectType* subject);
+	void follow(std::shared_ptr<GameObject> subject);
 
 	/**
 	* Unfollow game object from the camera
