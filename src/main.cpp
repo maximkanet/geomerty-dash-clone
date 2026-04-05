@@ -1,45 +1,17 @@
-﻿// Main header
-#include "../include/main.hpp"
+﻿/**
+ * Main file
+ */
+#include "../include/game.hpp"
 #include "../include/terminal.hpp"
-// #include "args_helper.cpp"
+#include <iostream>
 #include <unordered_map>
 #include <mutex>
-
-window_config::window_config(const std::string path) {
-    this->load(path);
-}
-
-void window_config::load(const std::string path) {
-    std::ifstream file(path.c_str());
-    if (!file.is_open()) {
-        // Create config file and set default values ...
-        std::cout << "Not opened\n";
-        return;
-    }
-    std::string in;
-    while (!file.eof()) {
-        file >> in;
-        std::cout << in << std::endl;
-    }
-}
-
-void window_config::save(const std::string path) {
-    std::ofstream file(path.c_str());
-    if (!file.is_open()) {
-        std::cout << "Not opened\n";
-        return;
-    }
-    file << "width=" << width << std::endl;
-    file << "height=" << height;
-}
-
-bool kbhit() {
-    struct timeval tv = { 0L, 0L };
-    fd_set fds;
-    FD_ZERO(&fds);
-    FD_SET(STDIN_FILENO, &fds);
-    return select(STDIN_FILENO + 1, &fds, NULL, NULL, &tv) > 0;
-}
+#include <string>
+#include <chrono>
+#include <thread>
+#ifdef _WIN32
+    #include <conio.h>
+#endif
 
 std::mutex mtx;
 
@@ -156,7 +128,7 @@ void draw_animated_rectangle() {
 #define KEY_LEFT_ARROW 0xAC
 #define KEY_FIRE 0xA3
 #define KEY_RSHIFT (0x80+0x36)
-
+#define KEY_Q 0x71
 char input_buffer[INPUT_BUFFER_LEN]{};
 uint16_t event_buffer[INPUT_BUFFER_LEN]{};
 uint16_t *event_buf_loc;
@@ -329,55 +301,17 @@ void handle_input() {
  * - `--window-size=[SIZEXY]` - set window size. For example `--window-size=1920x1080` 
  */
 int main(int argc, char* argv[]) {
+    std::string option(argv[1]);
     // Get arguments from terminal
-    // _ARGS_H init(argc, argv);
-    // if(_ARGS_H has_args()) {
-    //     auto it = _ARGS_H begin();
-    //     while(it != _ARGS_H end()) {
-    //         if(it->eq("--help") || it->eq("-h")) {
-    //             // Out the help information
-    //             std::cout << "The help information:" << std::endl;
-    //             std::cout << " empty ..." << std::endl;
-    //         } else if(it->eq("--window-size=x")) {
-    //             // some logic ...
-    //         } else {
-    //             std::cout << "Game: unrecognized option --some-option" << std::endl;
-    //             std::cout << "Try '--help' option for more information" << std::endl;
-    //             return -1;
-    //             // throw std::invalid_argument("unrecognized option --some-option");
-    //         }
-    //         it++;
-    //     }        
-    // }
-    if(argc > 1 && std::string(argv[1]) == "--help") {
+    if(argc > 1 && option.find("--help") != std::string::npos) {
         std::cout << "About this application:" << std::endl;
         std::cout << "The tanks implementation in console" << std::endl;
         std::cout.flush();
         return 0;
-    } else if(argc > 1 && std::string(argv[1]) == "--window-size") {
+    } else if(argc > 1 && option.find("--window-size=") != std::string::npos) {
         std::cout << "Configure window size ..." << std::endl;
         return 0;
     }
-
-    //window_config conf("window_config");
-    //conf.save("window_config");
-    //conf.save("Hello.txt");
-
-    //! ========= TODO =========
-    //// - Make window
-    //// - Add loops (I/O, Compute, AI_Compute)
-
-    // An idea that needs to be realized:
-    /*  
-        We have 3 modules of the program, these are: InputManager, 
-        ScreenManager and Game (game implementation). These modules 
-        are not very interconnected, so they will be easy to edit or 
-        move to another project. It may be appropriate to make a kind 
-        of Renderer that will prepare the game for rendering, that is, 
-        if the game is rendered in the console, then there will be one 
-        implementation of this system, if in a window on a specific 
-        platform (Windows, Unix/Linux), then another.
-    */
 
     return 0;
 }
