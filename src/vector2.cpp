@@ -81,3 +81,11 @@ Vector2 operator*(const Vector2& l, const double scalar) {
 Vector2 operator*(const double scalar, const Vector2& r) {
     return r * scalar;
 }
+
+bool operator==(const Vector2& lhs, const Vector2& rhs) {
+    return lhs.x == rhs.x && lhs.y == rhs.y;
+}
+
+bool operator!=(const Vector2& lhs, const Vector2& rhs) {
+    return !(lhs == rhs);
+}

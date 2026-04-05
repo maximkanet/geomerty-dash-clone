@@ -48,6 +48,9 @@ struct Vector2 {
     friend Vector2 operator/(const double scalar, const Vector2& right);
     friend Vector2 operator*(const Vector2& left, const double scalar);
     friend Vector2 operator*(const double scalar, const Vector2& right);
+
+    friend bool operator==(const Vector2& lhs, const Vector2& rhs);
+    friend bool operator!=(const Vector2& lhs, const Vector2& rhs);
 };
 
 #endif // !VECTOR2_HPP
