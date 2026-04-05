@@ -6,14 +6,14 @@
 
 #include <algorithm>
 
-GameObject::GameObject(const char* name): GameObject(name, 0.0, 0.0) {}
+GameObject::GameObject(const char* name): GameObject(name, 0, 0) {}
 
 GameObject::GameObject(const char* name, const Vector2& vec) 
-    : GameObject(name, 0.0, 0.0) {}
+    : GameObject(name, 0, 0) {}
 
-GameObject::GameObject(const char* name, double x, double y) {
+GameObject::GameObject(const char* name, int x, int y) {
     this->name = name;
-    this->position = { x, y };
+    this->position = Vector2{ x, y };
 }
 
 GameObject::GameObject(GameObject&& rhs) noexcept
@@ -47,7 +47,7 @@ Vector2 GameObject::get_position() const
     return position;
 }
 
-void GameObject::set_position(double x, double y) {
+void GameObject::set_position(int x, int y) {
     this->position.x = x;
     this->position.y = y;
 }
@@ -63,7 +63,7 @@ Block::Block(GameObject& obj): GameObject(obj)
 }
 Block::~Block() {}
 
-void Block::set_position(double x, double y)
+void Block::set_position(int x, int y)
 {
     position = { x, y };
     m_collider->set_position(x, y);
@@ -119,9 +119,9 @@ void FollowCamera::move() {
     Vector2 p_pos = m_follows->get_position();
     unsigned int range_x = 10;
     unsigned int range_y = 4;
-    double max = position.y + range_y;
-    double min = position.y - range_y;
-    double p = std::clamp(p_pos.y, min, max);
+    int max = position.y + range_y;
+    int min = position.y - range_y;
+    int p = std::clamp(p_pos.y, min, max);
 
     // Resolve y position
     if (p == min) {
@@ -143,8 +143,8 @@ void FollowCamera::move() {
 }
 
 Vector2 FollowCamera::projection(const Vector2& vect) {
-    Vector2 i_hat = {1.0, 0.0};
-    Vector2 j_hat = {0.0, -1.0};
+    Vector2 i_hat(1, 0);
+    Vector2 j_hat(0, -1);
 
     // Transformed vector from argument of this method
     Vector2 t_vec = i_hat * vect.x + j_hat * vect.y;
@@ -152,7 +152,7 @@ Vector2 FollowCamera::projection(const Vector2& vect) {
     Vector2 t_pos = i_hat * position.x + j_hat * position.y;
 
     // Calculate world position for left top corner
-    Vector2 camera_origin = t_pos - Vector2{ (double) m_width / 2, (double) m_height / 2 };
+    Vector2 camera_origin = t_pos - Vector2(m_width / 2u, m_height / 2u);
     // Get related coordinates
     Vector2 projection = t_vec - camera_origin;
     
@@ -194,7 +194,7 @@ void Player::move() {
     m_collider->set_position(this->position);
 }
 
-void Player::jump(double force) {
+void Player::jump(int force) {
     if (m_grounded /* or can add force using shard */) {
         m_velocity += Vector2(0, force);
         m_grounded = false;
