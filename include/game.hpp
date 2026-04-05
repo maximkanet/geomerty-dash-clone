@@ -15,7 +15,7 @@
 * Get background color using number between 0 and 256
 */
 #define BACKGROUND_COLOR(n) "\x1B[48:5:" #n "m" ANSI_COLOR_RESET
-#define BACKGROUND_COLOR(n, c) "\x1B[48:5:" #n "m" c ANSI_COLOR_RESET
+// #define BACKGROUND_COLOR(n, c) "\x1B[48:5:" #n "m" c ANSI_COLOR_RESET
 
 enum STATE {
 	EXIT = -1,

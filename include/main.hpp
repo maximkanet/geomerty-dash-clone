@@ -6,10 +6,14 @@
 #include <chrono>
 #include <mutex>
 #include "game.hpp"
-#include "screen.hpp"
+#include "terminal.hpp"
 #include "args.hpp"
-// Window
-#include <conio.h>
+#ifdef _WIN32
+	// Window
+	#include <conio.h>
+#else
+	// nothing
+#endif
 
 struct window_config {
 	int width = 200;
