@@ -354,8 +354,8 @@ void Image::read(std::string path) {
 
     // Read image size
 
-    f >> m_width;
-    f >> m_height;
+    f.read(reinterpret_cast<char*>(&m_width), sizeof m_width);
+    f.read(reinterpret_cast<char*>(&m_height), sizeof m_height);
 
     // Read image data
 
@@ -363,19 +363,13 @@ void Image::read(std::string path) {
         for (int i = 0; i < m_width; i++) {
             color* bg_col = new color();
             color* fg_col = new color();
-            unsigned char ch;
+            unsigned char ch = 0;
 
-            f >> ch;
-
-            // Read background color
-            f >> bg_col->r;
-            f >> bg_col->g;
-            f >> bg_col->b;
-
-            // Read foreground color
-            f >> fg_col->r;
-            f >> fg_col->g;
-            f >> fg_col->b;
+            f.read(reinterpret_cast<char*>(&ch), sizeof ch);
+            // background
+            f.read(reinterpret_cast<char*>(bg_col), sizeof color);
+            // foreground
+            f.read(reinterpret_cast<char*>(fg_col), sizeof color);
 
             m_frame_units.push_back(FrameUnit(ch, bg_col, fg_col, i, j));
         }
