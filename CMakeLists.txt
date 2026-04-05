@@ -6,7 +6,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_executable(app
 "src/args_helper.cpp"
-"src/collision.cpp"
+"src/physics.cpp"
 "src/game.cpp"
 "src/main.cpp"
 "src/models.cpp"
