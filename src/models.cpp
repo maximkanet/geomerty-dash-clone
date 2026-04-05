@@ -4,6 +4,8 @@
 #include "../include/models/block.hpp"
 #include "../include/models/spike.hpp"
 
+#include <algorithm>
+
 GameObject::GameObject(const char* name): GameObject(name, 0.0, 0.0) {}
 
 GameObject::GameObject(const char* name, const Vector2& vec) 
@@ -79,7 +81,31 @@ void FollowCamera::unfollow() {
 
 void FollowCamera::move() {
     if (m_follows == nullptr) return;
-    this->position = m_follows->get_position();
+
+    Vector2 p_pos = m_follows->get_position();
+    unsigned int range_x = 10;
+    unsigned int range_y = 4;
+    double max = position.y + range_y;
+    double min = position.y - range_y;
+    double p = std::clamp(p_pos.y, min, max);
+
+    // Resolve y position
+    if (p == min) {
+        if (std::abs(min - p_pos.y) > 0) {
+            position.y -= std::abs(min - p_pos.y);
+        }
+    }
+    else if (p == max) {
+        if (p_pos.y - max > 0) {
+            position.y += p_pos.y - max;
+        }
+    }
+
+    // Resolve x position
+    max = position.x - range_x;
+    if (p_pos.x - max > 0) {
+        position.x += p_pos.x - max;
+    }
 }
 
 Vector2 FollowCamera::projection(const Vector2& vect) {
