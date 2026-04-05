@@ -240,3 +240,12 @@ void DG_ReadInput(void)
      return now_in_ns;
  }
 ```
+
+# Level structure
+```
+<level name>
+<level difficulty>
+<player spawnpoint>
+<count objects>
+<objects array>
+```
