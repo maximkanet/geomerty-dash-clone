@@ -2,6 +2,8 @@
 #include <iostream>
 #include <sstream>
 #include <vector>
+#include "vector2.hpp"
+#include "input_manager.hpp"
 
 #define ANSI_CLEAR  "\x1B[2J\x1B[H" 
 #define ANSI_COLOR_RESET "\x1B[m"
@@ -24,53 +26,102 @@ enum STATE {
 	LEVEL = 2
 };
 
-/*
+/**
 * The game class
 */
 class Game {
+private:
+	/**
+	* Base game object class
+	*/
 	class GameObject {
 	protected:
-		int x, y;
+		/**
+		 * Game object name
+		 */
+		std::string name;
+
+		/**
+		 * Game object world position
+		 */
+		Vector2 world_pos;
 	public:
-		/*
+		/**
 		* Game object x, y
 		*/
-		explicit GameObject(int, int);
+		explicit GameObject(const char* name, float x, float y);
 
-		/*
+		/**
 		* Set new position
 		*/
-		void set_xy(int, int);
+		void set_xy(float x, float y);
 
-		/*
-		* Get x
+		/**
+		* Get world x
 		*/
-		int get_x();
+		float get_x();
 
-		/*
-		* Get y
+		/**
+		* Get world y
 		*/
-		int get_y();
+		float get_y();
 
-		/*virtual void get_image() = 0;*/
-		virtual std::vector<std::vector<std::string>> get_image() = 0;
+		/**
+		 * Get object name
+		 */
+		std::string get_name() const;
 	};
 
-	class Entity : public GameObject {
+	/**
+	* Collider class
+	*/
+	class Collider: public GameObject {
 	protected:
-		int direction;
-		int speed = 0;
-		int hp;
+		int width, height;
 	public:
+		/**
+		* Construct collider using width and height
+		*/
+		explicit Collider(int w, int h);
+
+		/**
+		* Construct width, height, x, y
+		*/
+		Collider(int w, int h, int x, int y);
+
+		/**
+		* Check overlaps
+		*/
+		bool overlaps(const Collider& other);
+	};
+
+	/**
+	* Entity class
+	*/
+	class Entity: public GameObject {
+	protected:
+		/**
+		* Entity direction
+		*/
+		Vector2 direction;
+
+		/**
+		* The direction scalar
+		*/
+		int speed = 0;
 
 		/*
-		* Direction
+		* Health points
 		*/
-		explicit Entity(int);
-		/*
-		* x, y, direction
+		int hp;
+
+		/**
+		* Entity collider (optional, defines in contructor)
 		*/
-		Entity(int, int, int);
+		Collider* collider = nullptr;
+
+	public:
+		explicit Entity(int hp);
 
 		enum DIRECTION {
 			NORTH = 0,
@@ -79,230 +130,266 @@ class Game {
 			WEST = 3
 		};
 
-		/*
+		/**
 		* Move entity
 		*/
 		virtual void move() = 0;
 
-		/*
-		* Set direction
+		/**
+		* Set direction using enum DIRECTION
 		*/
-		void set_direction(int);
+		void set_direction(int direction);
 
-		/*
+		/**
+		* Set direction as a vector2
+		*/
+		void set_direction(int x, int y);
+
+		/**
 		* Set speed
 		*/
 		void set_speed(int);
 
-		/*
+		/**
 		* Get speed
 		*/
 		int get_speed() const;
+
+		/**
+		* Get health points
+		*/
+		int get_hp();
+
+		/**
+		* Checks if entities have collided
+		*/
+		bool collide_with(const Collider& other);
 	};
 
-	class Collider : public GameObject {
-		int width, height;
-	public:
-		/*
-		* Construct collider using width and height
-		*/
-		explicit Collider(int, int);
-
-		/*
-		* Construct width, height, x, y
-		*/
-		Collider(int, int, int, int);
-
-		/*
-		* Check overlaps
-		*/
-		bool overlaps(Collider&);
-	};
-
-	class Bullet : public Entity, private Collider {
+	/**
+	* Bullet class
+	*/
+	class Bullet: public Entity {
+	protected:
 		int damage;
 	public:
-		std::vector<std::vector<std::string>> get_image() override {
-			switch (direction)
-			{
-			case NORTH | SOUTH:
-				return {
-					{BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23)},
-				};
-			case EAST | WEST:
-				return { BACKGROUND_COLOR(23), BACKGROUND_COLOR(23) };
-			}
-			return {};
-		}
+		Bullet(int damage);
 
+		/**
+		* Get damage
+		*/
+		void get_damage();
 		void move() override;
 	};
 
-	class Player : public Entity, private Collider {
-
+	/**
+	* Player class
+	*/
+	class Player: public Entity {
 	public:
-		explicit Player(int, int, int = NORTH);
-		/*
+		/**
 		* Spawn bullet
 		*/
 		Bullet* fire();
 
-		std::vector<std::vector<std::string>> get_image() override {
-			switch (direction)
-			{
-			case NORTH:
-				return {
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-				};
-			case EAST:
-				return {
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(34)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-				};
-			case SOUTH:
-				return {
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-				};
-			case WEST:
-				return {
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(34), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-				};
-			default:
-				break;
-			}
-			return {};
-		}
-
 		void move() override;
 	};
 
-	class Enemy : public Entity, protected Collider {
+	/**
+	* Enemy class
+	*/
+	class Enemy: public Entity {
+	protected:
+		std::vector<Vector2> path_to_flag;
 	public:
-		/*
+		/**
 		* Enemy brain neurons
 		*/
 		void think();
 
-		/*
+		/**
 		* Enemy move
 		*/
 		void move() override;
 	};
 
-	class Block : public GameObject, protected Collider {
+	/**
+	* Block class
+	*/
+	class Block: public GameObject {
+	protected:
+		float resistance = 1.0;
+		Collider* collider = nullptr;
 	public:
-		std::vector<std::vector<std::string>> get_image() override {
-			return {
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-			};
-		}
+		/**
+		* Get collider
+		*/
+		Collider* get_collider();
+
+		/**
+		* Checks if entities have collided
+		*/
+		bool collide_with(const Collider& collider);
 	};
 
-	class Water : public Block {
-	public:
-		std::vector<std::vector<std::string>> get_image() override {
-			return {
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-			};
-		}
+	/**
+	* Water class
+	*/
+	class Water: public Block {
+
 	};
 
-	class Brick : public Block {
-	public:
-		std::vector<std::vector<std::string>> get_image() override {
-			return {
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-			};
-		}
+	/**
+	* Brick class
+	*/
+	class Brick: public Block {
+
 	};
 
-	class Flag : public Block {
-	public:
-		std::vector<std::vector<std::string>> get_image() override {
-			return {
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-			};
-		}
+	/**
+	* Flag class
+	*/
+	class Flag: public Block {
+
 	};
 
-	class ProtectedBrick : public Block {
-	public:
-		std::vector<std::vector<std::string>> get_image() override {
+	/**
+	* Protected brick class
+	*/
+	class ProtectedBrick: public Block {
 
-			return {
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(34), BACKGROUND_COLOR(23)},
-					{BACKGROUND_COLOR(23), BACKGROUND_COLOR(23), BACKGROUND_COLOR(23)},
-			};
-		}
 	};
 
-	/*
-	* The map class
+	template<typename _EntityType>
+	class Spawner {
+	protected:
+		int count = 0;
+		Vector2 spawn_point;
+	public:
+		explicit Spawner(float x, float y, int count);
+		explicit Spawner(Vector2 point, int count);
+		
+		/**
+		 * Returns the number of remaining objects
+		 */
+		int remains();
+
+		/**
+		 * Returns pointer to new entity
+		 */
+		_EntityType* spawn();
+	};
+
+	/**
+	* Map class
 	*/
 	class Map {
+	protected:
 		std::vector<Entity> entities;
 		std::vector<Block> blocks;
 		int width, height;
 		Player* player = nullptr;
 	public:
-		/*
+		/**
 		* Create map by `width` and `height`
 		*/
-		explicit Map(int, int);
+		explicit Map(int w, int h);
 
 		Player& get_player();
 		std::vector<Entity>& get_entities();
 		std::vector<Block>& get_blocks();
 		int get_width();
 		int get_height();
+
+		/**
+		 * Get player map posititon
+		 */
+		void get_player_pos();
 	};
-	/*Map& get_map();
-	void generate_random_map();
-	void load_map(std::string);*/
+
 public:
 	Game();
 
-	/*
-	* Update menu and level
-	*/
-	STATE update();
+	void run();
 
-	/*
-	* Update entities
+	/**
+	* Load the map.
+	* To check loading status using the `get_state` method
 	*/
-	//STATE update_ai();
+	Map* load_map(const std::string& path_to_file);
 
-	/*
-	* Draw interface and level
+	/**
+	* Load the map
+	* To check loading status using the `get_state` method
 	*/
-	STATE draw();
+	Map* load_map(const char* path_to_file);
 
-	/*
-	* Handle input
+	/**
+	 * Get loaded map
+	 */
+	Map* get_map();
+
+	/**
+	* Get game state
 	*/
-	STATE input();
-	//void update_entites();
+	int get_state();
+
+	// void on_event(int state, void* callback);
+
+	/**
+	* Get exception if detected.
+	* Use this method combined with `get_state` 
+	* (it will return the error (negative) code)
+	*/
+	std::exception get_exeption();
+
+	/**
+	* Get input manager
+	*/
+	InputManager* get_input_manager() const;
+
+	/**
+	 * Update level events, collisions
+	 */
+	void update(long now);
+
+	/**
+	 * Update enemies
+	 */
+	void update_ai(long now);
+
+	/**
+	 * Draw game level
+	 */
+	void draw(long now);
+
+	/**
+	 * Handle level input
+	 */
+	void input();
+
 private:
-	Map* map = new Map(200, 200);
-	STATE current_state = EXIT;
-	std::vector<int> pressed_keys;
+	// InputManager inputManager;
+
+	/**
+	* Thrown exception. 
+	* If the application throws an exception that indicates the state, 
+	* you can get it using the `get_exception` method
+	*/
+	std::exception thrown_exception;
+
+	/**
+	* Game map
+	*/
+	Map* map = nullptr;
+
+	/**
+	* -1: Game throw exception (error)
+	*  0: Game (level) completed
+	*  1: Game run
+	*  2: Game pause
+	*  3: Map loading
+	*  4: Prepared
+	*/
+	int state = 0;
 };
