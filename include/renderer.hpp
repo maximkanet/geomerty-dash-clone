@@ -15,25 +15,26 @@ struct color {
  * Frame unit. (Pixel, but in terminal)
  */
 class FrameUnit {
-    char char_ = DEFAULT_FRAME_UNIT_CHAR;
-    color* fg = nullptr;
-    color* bg = nullptr;
+    unsigned int m_x = 0, m_y = 0;
+    char m_char = DEFAULT_FRAME_UNIT_CHAR;
+    color* m_fg_ptr = nullptr;
+    color* m_bg_ptr = nullptr;
 public:
 
     /**
      * Construct new FrameUnit
      */
-    FrameUnit(char ch, color* bg, color* fg);
+    FrameUnit(char ch, color* bg, color* fg, unsigned int x, unsigned int y);
 
     /**
      * Construct new FrameUnit
      */
-    FrameUnit(char ch, color* bg);
+    FrameUnit(char ch, color* bg, unsigned int x, unsigned int y);
 
     /**
      * Construct new FrameUnit
      */
-    FrameUnit(char ch = DEFAULT_FRAME_UNIT_CHAR);
+    FrameUnit(char ch, unsigned int x, unsigned int y);
 
     /**
      * FrameUnit destructor
@@ -41,9 +42,19 @@ public:
     ~FrameUnit();
 
     /**
-     * Merge two units without blending
+     * Set x axis
      */
-    void merge(const FrameUnit& other);
+    void set_x(int x);
+
+    /**
+     * Set y axis
+     */
+    void set_y(int y);
+
+    /**
+     * Set position
+     */
+    void set_position(int x, int y);
 
     /**
      * Set default values to frame unit
@@ -51,32 +62,61 @@ public:
     void reset();
 
     /**
+     * Set background color pointer
+     */
+    void set_bg(color* color);
+
+    /**
+     * Set background color pointer
+     */
+    void set_fg(color* color);
+
+    /**
+     * Set background color pointer
+     */
+    void set_char(char ch);
+
+    /**
      * Compile unit to ascii escape sequence
      */
-    std::string compile();
+    std::string compile() const;
+
+    /**
+     * Compile cursor movement
+     */
+    std::string compile_pos() const;
 
     bool operator==(const FrameUnit& rhs) const;
     bool operator!=(const FrameUnit& rhs) const;
+
+    FrameUnit& operator=(const FrameUnit& rhs);
+    FrameUnit& operator+=(const FrameUnit& rhs);
 };
 
 /**
  * Class represents virtual screen
  */
-class Screen {
+class Frame {
     // Frame width and height
-    unsigned int f_width, f_height;
+    unsigned int m_width, m_height;
     // Frame buffer
-    std::vector<FrameUnit> f_buffer;
+    std::vector<FrameUnit> m_buffer;
 public:
+
     /**
      * Create screen
      */
-    Screen(unsigned int w, unsigned int h);
+    Frame(unsigned int w, unsigned int h);
 
     /**
      * Clear buffer
      */
-    ~Screen();
+    ~Frame();
+
+    /**
+     * Create rectangle
+     */
+    void rect(unsigned int x, unsigned int y, unsigned int w, unsigned int h, char ch, color* bg, color* fg);
 
     /**
      * Get frame unit
@@ -84,33 +124,29 @@ public:
     const FrameUnit* get_unit(unsigned int x, unsigned int y) const;
 
     /**
-     * Set unit
-     */
-    void set_unit(FrameUnit unit, unsigned int x, unsigned int y);
-
-    /**
-     * Merge unit from buffer in x, y with unit from arguments 
-     */
-    void merge_unit(FrameUnit unit, unsigned int x, unsigned int y);
-
-    /**
      * Clear screen
      */
     void clear();
 
     /**
-     * Get prepared for render string
+     * Get width
      */
-    std::string render();
-};
+    unsigned int get_width() const;
 
-class Element {
-    std::pair<int, int> pos;
-};
+    /**
+     * Get height
+     */
+    unsigned int get_height() const;
 
-class FrameBuilder {
-public:
-    void set_text(const char* text, std::pair<int, int> pos, int width, bool word_wrap = false);
+    /**
+     * Get frame buffer
+     */
+    std::vector<FrameUnit> get_buffer() const;
+
+    /**
+     * Compare two frames and get frame units that differ
+     */
+    std::vector<FrameUnit> compare(const Frame& other);
 };
 
 /**
@@ -119,33 +155,64 @@ public:
  * Manage frames (build and render them)
  */
 class TerminalRenderer {
-    Screen* current_frame, prev;
-public:
-
-    // get_frame_builder();
-
+    unsigned int m_width, m_height;
+    Frame* m_current = nullptr;
+    Frame* m_prev = nullptr;
+    
     /**
      * Set renderer width
      */
-    void set_width(int new_w);
+    void set_width(unsigned int w);
 
     /**
      * Set renderer height
      */
-    void set_height(int new_h);
+    void set_height(unsigned int h);
+
+public:
+
+    /**
+     * Create new terminal renderer
+     */
+    TerminalRenderer();
+
+    /**
+     * Create new terminal renderer by w - width, h - height
+     */
+    TerminalRenderer(unsigned int w, unsigned int h);
+
+    /**
+     * Destruct terminal renderer
+     */
+    ~TerminalRenderer();
+
+    /**
+     * Resize screen
+     */
+    void resize(unsigned int w, unsigned int h);
 
     /**
      * Get renderer width
      */
-    int get_width() const;
+    unsigned int get_width() const;
 
     /**
      * Get renderer height
      */
-    int get_height() const;
+    unsigned int get_height() const;
+
+    /**
+     * Create new frame
+     */
+    Frame* new_frame();
+
+    /**
+     * Get current frame
+     */
+    Frame* get_current() const;
 
     /**
      * Show frame in output stream 
      */
-    void render(std::ostream& os);
+    void render();
 };
