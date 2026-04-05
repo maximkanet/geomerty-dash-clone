@@ -63,8 +63,8 @@ void FrameUnit::set_position(int x, int y)
 
 void FrameUnit::reset() {
     m_char = DEFAULT_FRAME_UNIT_CHAR;
-    m_bg = {};
-    m_fg = {};
+    m_bg = color::hex(DEFAULT_BACKGROUND_COLOR);
+    m_fg = color::hex(DEFAULT_FOREGROUND_COLOR);
 }
 
 void FrameUnit::set_bg(color bg) {
