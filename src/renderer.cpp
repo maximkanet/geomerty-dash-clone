@@ -121,26 +121,6 @@ std::string FrameUnit::compile_pos() const
     return pos;
 }
 
-//void FrameUnit::destroy_colors()
-//{
-//    destroy_bg_color();
-//    destroy_fg_color();
-//}
-//
-//void FrameUnit::destroy_bg_color()
-//{
-//    if (!m_bg_ptr) return;
-//    delete m_bg_ptr;
-//    m_bg_ptr = nullptr;
-//}
-//
-//void FrameUnit::destroy_fg_color()
-//{
-//    if (!m_fg_ptr) return;
-//    delete m_fg_ptr;
-//    m_fg_ptr = nullptr;
-//}
-
 bool FrameUnit::operator==(const FrameUnit& rhs) const {
     return m_x == rhs.m_x && m_y == rhs.m_y
         && m_char == rhs.m_char
