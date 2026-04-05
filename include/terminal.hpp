@@ -31,7 +31,9 @@ namespace terminal {
 	void display_cursor(bool enable);
 
 	/**
-	 * Get window size (columns and lines)
+	 * Get window size
+	 * 
+	 * @returns pair (columns/width, lines/height)
 	 */
 	std::pair<unsigned short, unsigned short> get_win_size();
 };
