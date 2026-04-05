@@ -102,6 +102,7 @@ void display_cursor(bool display = true) {
 }
 
 void refresh() {
+	char* out_buf = new char[ROWS * COLS]{};
     for(size_t r = 0; r < ROWS; ++r) {
         for(size_t c = 0; c < COLS; ++c) {
 			char virtual_char = VIRTUAL_BUFFER[r][c];
@@ -110,10 +111,12 @@ void refresh() {
 			if(real_char != virtual_char) {
 				BUFFER[r][c] = virtual_char;
 				std::cout << "\033[" << r + 1 << ";" << c + 1 << "H";
-				std::cout << virtual_char << std::flush;
+				std::cout << virtual_char;
 			}
         }
     }
+
+	std::cout.flush();
 }
 
 void clear() {
