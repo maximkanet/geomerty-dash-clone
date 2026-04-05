@@ -29,6 +29,8 @@ struct Vector2 {
      */
     static float dot(Vector2& first, Vector2& second);
 
+    Vector2& operator= (const Vector2& other);
+
     Vector2& operator+(const Vector2& other);
     Vector2& operator-(const Vector2& other);
     Vector2& operator+=(const Vector2& other);
