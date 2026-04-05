@@ -11,10 +11,12 @@ add_executable(app
 "include/vector2.hpp"
 "include/models.hpp"
 "include/input_manager.hpp"
+"include/renderer.hpp"
 # Source files
 "src/main.cpp"
 "src/terminal.cpp"
 "src/vector2.cpp"
 "src/models.cpp"
 "src/input_manager.cpp"
+"src/renderer.cpp"
 "src/game.cpp")
