@@ -231,3 +231,12 @@ void DG_ReadInput(void)
 /* 0x7e */ 0x0,
 /* 0x7f */ KEY_FIRE, //KEY_RCTRL,
 ```
+
+# Random number
+```cpp
+ long now() {
+     auto now = std::chrono::high_resolution_clock::now();
+     long long now_in_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(now.time_since_epoch()).count();
+     return now_in_ns;
+ }
+```
