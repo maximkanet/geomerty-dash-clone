@@ -1,9 +1,12 @@
+#ifndef PHYSICS_RECT_COLLIDER_HPP
+#define PHYSICS_RECT_COLLIDER_HPP
+
+#include "../vector2.hpp"
 #include <vector>
-#include "vector2.hpp"
 
 class RectCollider {
-    double width, height;
-    Vector2 position = { 0.0, 0.0 };
+    double m_width, m_height;
+    Vector2 m_position;
 public:
     /*
     * Create rectangle collider
@@ -15,11 +18,29 @@ public:
     */
     RectCollider(double x, double y, double w, double h);
 
+    /**
+    * Get collider position
+    */
     Vector2 get_position() const;
+
+    /**
+    * Set collider position
+    */
     void set_position(const Vector2& vec);
+
+    /**
+    * Set collider position
+    */
     void set_position(double x, double y);
 
+    /**
+    * Get collider width
+    */
     double get_width() const;
+
+    /**
+    * Get collider height
+    */
     double get_height() const;
 
     /*
@@ -28,9 +49,9 @@ public:
     std::vector<Vector2> get_bounds() const;
 
     /**
-     * Check if another collider intersects 
+     * Check if another collider intersects
      */
-    Vector2& overlaps(RectCollider& other);
+    Vector2 overlaps(RectCollider& other) const;
 
     /**
      * Get distance to another collider
@@ -38,10 +59,4 @@ public:
     float distance_to(RectCollider& other, Vector2& origin);
 };
 
-struct collision_info {
-    bool overlaps = false;
-    double depth_x = 0.0, depth_y = 0.0;
-    Vector2 normal = { 0.0, 0.0 };
-};
-
-collision_info check_intersection(const RectCollider& rhs, const RectCollider& lhs);
+#endif // !PHYSICS_RECT_COLLIDER_HPP
