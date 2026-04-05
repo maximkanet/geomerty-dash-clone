@@ -72,11 +72,13 @@ std::string FrameUnit::compile() const {
         u += 'm';
     }
 
-    if (!m_fg_ptr && !m_bg_ptr) {
+    /*if (!m_fg_ptr && !m_bg_ptr) {
         u += "\033[0m";
-    }
+    }*/
 
     u += m_char;
+
+    u += "\033[0m";
 
     return u;
 }
@@ -122,11 +124,15 @@ bool FrameUnit::operator!=(const FrameUnit& rhs) const {
 }
 
 FrameUnit& FrameUnit::operator=(const FrameUnit& rhs) {
+
+    if (this == &rhs) return *this; // self guard
+
     this->m_x = rhs.m_x;
     this->m_y = rhs.m_y;
     this->m_char = rhs.m_char;
     this->m_bg_ptr = rhs.m_bg_ptr;
     this->m_fg_ptr = rhs.m_fg_ptr;
+
     return *this;
 }
 
@@ -188,7 +194,8 @@ void Frame::draw_image(unsigned int x, unsigned int y, const Image* img)
             unsigned int index = pos_x + pos_y * m_width;
             unsigned int img_index = i + j * w;
             // Insert frame unit from image to frame buffer
-            m_buffer[index] = img_units[img_index];
+            // m_buffer[index] = img_units[img_index]; // cannot be applyed to non-same coordinates
+            m_buffer[index] += img_units[img_index];
         }
     }
 }
