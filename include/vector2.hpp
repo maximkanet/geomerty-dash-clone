@@ -5,9 +5,9 @@
 * Two-dimensional vector (x, y)
 */
 struct Vector2 {
-    int x, y;
+    double x, y;
     
-    Vector2(int x, int y);
+    Vector2(double x, double y);
     Vector2();
 
     /**
@@ -38,17 +38,17 @@ struct Vector2 {
     Vector2& operator= (const Vector2& other);
     Vector2& operator+=(const Vector2& other);
     Vector2& operator-=(const Vector2& other);
-    Vector2& operator*=(const int scalar);
-    Vector2& operator/=(const int scalar);
+    Vector2& operator*=(const double scalar);
+    Vector2& operator/=(const double scalar);
     
     friend Vector2 operator+ (Vector2 left, const Vector2& right);
     friend Vector2 operator- (Vector2 left, const Vector2& right);
 
-    friend Vector2 operator/ (Vector2 left, const int scalar);
-    friend Vector2 operator/ (const int scalar, Vector2 right);
+    friend Vector2 operator/ (Vector2 left, const double scalar);
+    friend Vector2 operator/ (const double scalar, Vector2 right);
 
-    friend Vector2 operator* (Vector2 left, const int scalar);
-    friend Vector2 operator* (const int scalar, Vector2 right);
+    friend Vector2 operator* (Vector2 left, const double scalar);
+    friend Vector2 operator* (const double scalar, Vector2 right);
 
     friend bool operator== (const Vector2& lhs, const Vector2& rhs);
     friend bool operator!= (const Vector2& lhs, const Vector2& rhs);
