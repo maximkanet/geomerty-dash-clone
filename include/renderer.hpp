@@ -1,44 +1,107 @@
 #include <iostream>
+#include <sstream>
+#include <vector>
+
+#define DEFAULT_FRAME_UNIT_CHAR ' '
+
+/**
+ * Pixel color
+ */
+struct color {
+    short r = 0, g = 0, b = 0;
+};
 
 /**
  * Frame unit. (Pixel, but in terminal)
  */
 class FrameUnit {
-    int x, y;
-    char content = '\0';
-    int background_color = 0;
-    int foreground_color = 255;
+    char char_ = DEFAULT_FRAME_UNIT_CHAR;
+    color* fg = nullptr;
+    color* bg = nullptr;
 public:
-    FrameUnit(char ch, int x, int y);
-    void set_color(int val);
-    void set_bg_color(int val);
 
     /**
-     * Get string with position cursor ...
+     * Construct new FrameUnit
      */
-    char* compile();
+    FrameUnit(char ch, color* bg, color* fg);
 
-    bool operator==(FrameUnit& fu);
-    bool operator!=(FrameUnit& fu);
+    /**
+     * Construct new FrameUnit
+     */
+    FrameUnit(char ch, color* bg);
+
+    /**
+     * Construct new FrameUnit
+     */
+    FrameUnit(char ch = DEFAULT_FRAME_UNIT_CHAR);
+
+    /**
+     * FrameUnit destructor
+     */
+    ~FrameUnit();
+
+    /**
+     * Merge two units without blending
+     */
+    void merge(const FrameUnit& other);
+
+    /**
+     * Set default values to frame unit
+     */
+    void reset();
+
+    /**
+     * Compile unit to ascii escape sequence
+     */
+    std::string compile();
+
+    bool operator==(const FrameUnit& rhs) const;
+    bool operator!=(const FrameUnit& rhs) const;
 };
 
 /**
- * Frame
+ * Class represents virtual screen
  */
-class Frame {
-    int width, height;
-    char** buffer;
-    /**
-     * 0 - rendered
-     * 1 - prepared
-     * 2 - in progress
-     */
-    int status;
+class Screen {
+    // Frame width and height
+    unsigned int f_width, f_height;
+    // Frame buffer
+    std::vector<FrameUnit> f_buffer;
 public:
-    ~Frame();
-    void render();
-    bool prepared();
-    bool render_complete();
+    /**
+     * Create screen
+     */
+    Screen(unsigned int w, unsigned int h);
+
+    /**
+     * Clear buffer
+     */
+    ~Screen();
+
+    /**
+     * Get frame unit
+     */
+    const FrameUnit* get_unit(unsigned int x, unsigned int y) const;
+
+    /**
+     * Set unit
+     */
+    void set_unit(FrameUnit unit, unsigned int x, unsigned int y);
+
+    /**
+     * Merge unit from buffer in x, y with unit from arguments 
+     */
+    void merge_unit(FrameUnit unit, unsigned int x, unsigned int y);
+
+    /**
+     * Clear screen
+     */
+    void clear();
+
+    /**
+     * Get prepared for render string
+     */
+    std::string render();
 };
 
 class Element {
@@ -56,7 +119,7 @@ public:
  * Manage frames (build and render them)
  */
 class TerminalRenderer {
-    Frame* current, prev;
+    Screen* current_frame, prev;
 public:
 
     // get_frame_builder();
