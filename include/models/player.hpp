@@ -6,8 +6,8 @@
 #include "../physics/rect_collider.hpp"
 
 class Player : public GameObject {
-	Vector2 m_velocity = { 0.0, 0.0 };
-	std::shared_ptr<physics::RectCollider> m_collider = std::make_shared<physics::RectCollider>(3.0, 3.0);
+	Vector2 m_velocity = { 0, 0 };
+	std::shared_ptr<physics::RectCollider> m_collider = std::make_shared<physics::RectCollider>(3, 3);
 
 	bool m_grounded = false;
 
@@ -55,7 +55,7 @@ public:
 	/**
 	* Add jump force
 	*/
-	void jump(double force);
+	void jump(int force);
 
 	/**
 	* Get player collider

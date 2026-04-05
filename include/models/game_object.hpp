@@ -26,7 +26,7 @@ protected:
 public:
 	GameObject(const char* name);
 	GameObject(const char* name, const Vector2& vec);
-	GameObject(const char* name, double x, double y);
+	GameObject(const char* name, int x, int y);
 
 	GameObject(GameObject&& rhs) noexcept;
 	GameObject(const GameObject& rhs);
@@ -54,7 +54,7 @@ public:
 	/**
 	 * Set world positon
 	 */
-	void set_position(double x, double y);
+	void set_position(int x, int y);
 
 	/**
 	 * Set world position

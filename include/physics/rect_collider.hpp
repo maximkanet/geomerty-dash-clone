@@ -7,18 +7,18 @@
 namespace physics {
 
     class RectCollider {
-        double m_width, m_height;
+        unsigned int m_width, m_height;
         Vector2 m_position;
     public:
         /*
         * Create rectangle collider
         */
-        explicit RectCollider(double w, double h);
+        explicit RectCollider(int w, int h);
 
         /*
         * Create rectangle collider and set coordinates
         */
-        RectCollider(double x, double y, double w, double h);
+        RectCollider(int x, int y, unsigned int w, unsigned int h);
 
         /**
         * Get collider position
@@ -33,17 +33,17 @@ namespace physics {
         /**
         * Set collider position
         */
-        void set_position(double x, double y);
+        void set_position(int x, int y);
 
         /**
         * Get collider width
         */
-        double get_width() const;
+        unsigned int get_width() const;
 
         /**
         * Get collider height
         */
-        double get_height() const;
+        unsigned int get_height() const;
 
         /*
         * Calculate boundaries relative to the center of object.
@@ -58,7 +58,7 @@ namespace physics {
         /**
          * Get distance to another collider
          */
-        float distance_to(RectCollider& other, Vector2& origin);
+        double distance_to(RectCollider& other, Vector2& origin);
     };
 } // namespace physics
 

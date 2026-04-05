@@ -17,7 +17,7 @@ public:
 	/**
 	 * Set world positon
 	 */
-	void set_position(double x, double y);
+	void set_position(int x, int y);
 
 	/**
 	 * Set world position

@@ -1,11 +1,9 @@
 #include "../include/vector2.hpp"
 #include <cmath>
 
-Vector2::Vector2() : Vector2(0.0, 0.0) {}
-Vector2::Vector2(double x, double y) {
-    this->x = x;
-    this->y = y;
-}
+Vector2::Vector2(int x, int y) : x(x), y(y) {}
+
+Vector2::Vector2() : x(0), y(0) {}
 
 Vector2 Vector2::normalized() {
     Vector2 norm(x, y);
@@ -14,9 +12,9 @@ Vector2 Vector2::normalized() {
 }
 
 void Vector2::normalize() {
-    float m = std::sqrtf(x * x + y * y);
-    this->x /= m;
-    this->y /= m;
+    double m = std::sqrt(x * x + y * y);
+    this->x = this->x / m;
+    this->y = this->y / m;
 }
 
 void Vector2::invert() {
@@ -39,53 +37,62 @@ Vector2& Vector2::operator=(const Vector2& other) {
 }
 
 Vector2& Vector2::operator+= (const Vector2& other) {
-    *this = *this + other;
+    this->x += other.x;
+    this->y += other.y;
     return *this;
 }
 
 Vector2& Vector2::operator-= (const Vector2& other) {
-    *this = *this - other;
+    this->x -= other.x;
+    this->y -= other.y;
     return *this;
 }
 
-Vector2& Vector2::operator*= (const double scalar) {
-    *this = *this * scalar;
+Vector2& Vector2::operator*= (const int scalar) {
+    this->x *= scalar;
+    this->y *= scalar;
     return *this;
 }
 
-Vector2& Vector2::operator/= (const double scalar) {
-    *this = *this / scalar;
+Vector2& Vector2::operator/= (const int scalar) {
+    this->x /= scalar;
+    this->y /= scalar;
     return *this;
 }
 
-Vector2 operator+(const Vector2& l, const Vector2& r) {
-    return Vector2(l.x + r.x, l.y + r.y);
+Vector2 operator+ (Vector2 left, const Vector2& right) {
+    left += right;
+    return left;
 }
 
-Vector2 operator-(const Vector2& l, const Vector2& r) {
-    return Vector2(l.x - r.x, l.y - r.y);
+Vector2 operator- (Vector2 left, const Vector2& right) {
+    left -= right;
+    return left;
 }
 
-Vector2 operator/(const Vector2& l, const double scalar) {
-    return Vector2(l.x / scalar, l.y / scalar);
+Vector2 operator/ (Vector2 left, const int scalar) {
+    left /= scalar;
+    return left;
 }
 
-Vector2 operator/(const double scalar, const Vector2& r) {
-    return r / scalar;
+Vector2 operator/ (const int scalar, Vector2 right) {
+    right /= scalar;
+    return right;
 }
 
-Vector2 operator*(const Vector2& l, const double scalar) {
-    return Vector2(l.x * scalar, l.y * scalar);
+Vector2 operator* (Vector2 left, const int scalar) {
+    left *= scalar;
+    return left;
 }
 
-Vector2 operator*(const double scalar, const Vector2& r) {
-    return r * scalar;
+Vector2 operator* (const int scalar, Vector2 right) {
+    right *= scalar;
+    return right;
 }
 
-bool operator==(const Vector2& lhs, const Vector2& rhs) {
+bool operator== (const Vector2& lhs, const Vector2& rhs) {
     return lhs.x == rhs.x && lhs.y == rhs.y;
 }
-
-bool operator!=(const Vector2& lhs, const Vector2& rhs) {
+bool operator!= (const Vector2& lhs, const Vector2& rhs) {
     return !(lhs == rhs);
 }
