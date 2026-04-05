@@ -10,19 +10,19 @@
 class FrameUnit {
     unsigned int m_x, m_y;
     char m_char;
-    color* m_fg_ptr;
-    color* m_bg_ptr;
+    color m_fg;
+    color m_bg;
 public:
 
     /**
      * Construct new FrameUnit
      */
-    FrameUnit(char ch, color* bg, color* fg, unsigned int x, unsigned int y);
+    FrameUnit(char ch, color bg, color fg, unsigned int x, unsigned int y);
 
     /**
      * Construct new FrameUnit
      */
-    FrameUnit(char ch, color* bg, unsigned int x, unsigned int y);
+    FrameUnit(char ch, color bg, unsigned int x, unsigned int y);
 
     /**
      * Construct new FrameUnit
@@ -57,12 +57,12 @@ public:
     /**
      * Set background color pointer
      */
-    void set_bg(color* color);
+    void set_bg(color color);
 
     /**
      * Set background color pointer
      */
-    void set_fg(color* color);
+    void set_fg(color color);
 
     /**
      * Set background color pointer
@@ -79,20 +79,20 @@ public:
      */
     std::string compile_pos() const;
 
-    /**
-     * Delete background and foreground colors memory using member pointers
-     */
-    void destroy_colors();
+    ///**
+    // * Delete background and foreground colors memory using member pointers
+    // */
+    //void destroy_colors();
 
-    /**
-     * Delete background color memory using member pointer
-     */
-    void destroy_bg_color();
+    ///**
+    // * Delete background color memory using member pointer
+    // */
+    //void destroy_bg_color();
 
-    /**
-     * Delete foreground color memory using member pointer
-     */
-    void destroy_fg_color();
+    ///**
+    // * Delete foreground color memory using member pointer
+    // */
+    //void destroy_fg_color();
 
     bool operator==(const FrameUnit& rhs) const;
     bool operator!=(const FrameUnit& rhs) const;

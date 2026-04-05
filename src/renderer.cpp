@@ -2,16 +2,48 @@
 
 #include <fstream>
 
-FrameUnit::FrameUnit(char ch, color* bg, color* fg, unsigned int x, unsigned int y)
-    : m_char(ch), m_bg_ptr(bg), m_fg_ptr(fg), m_x(x), m_y(y) {}
+color color::hex(unsigned int hex) {
+    return {
+        (unsigned short)((hex >> 16) & 0xFF),
+        (unsigned short)((hex >> 8) & 0xFF),
+        (unsigned short)(hex & 0xFF)
+    };
+}
 
-FrameUnit::FrameUnit(char ch, color* bg, unsigned int x, unsigned int y) 
-    : FrameUnit(ch, bg, nullptr, x, y) {}
+bool color::operator==(const color& rhs)
+{
+    return this->r == rhs.r && this->g == rhs.g && this->b == rhs.b;
+}
+
+bool color::operator!=(const color& rhs)
+{
+    return !(*this == rhs);
+}
+
+bool operator==(const color& lhs, const color& rhs) {
+    return lhs.r == rhs.r && lhs.g == rhs.g && lhs.b == rhs.b;
+}
+
+bool operator!=(const color& lhs, const color& rhs) {
+    return !(lhs == rhs);
+}
+
+FrameUnit::FrameUnit(char ch, color bg, color fg, unsigned int x, unsigned int y)
+    : m_char(ch), m_x(x), m_y(y) {
+    m_bg = bg;
+    m_fg = fg;
+}
+
+FrameUnit::FrameUnit(char ch, color bg, unsigned int x, unsigned int y) 
+    : FrameUnit(ch, bg, color::hex(0xf1faee), x, y) {
+}
 
 FrameUnit::FrameUnit(char ch, unsigned int x, unsigned int y) 
-    : FrameUnit(ch, nullptr, nullptr, x, y) {}
+    : FrameUnit(ch, color::hex(0x343a40), color::hex(0xf1faee), x, y) {}
 
-FrameUnit::~FrameUnit() {}
+FrameUnit::~FrameUnit() {
+    
+}
 
 void FrameUnit::set_x(int x)
 {
@@ -31,16 +63,16 @@ void FrameUnit::set_position(int x, int y)
 
 void FrameUnit::reset() {
     m_char = DEFAULT_FRAME_UNIT_CHAR;
-    m_bg_ptr = nullptr;
-    m_fg_ptr = nullptr;
+    m_bg = {};
+    m_fg = {};
 }
 
-void FrameUnit::set_bg(color* bg_ptr) {
-    this->m_bg_ptr = bg_ptr;
+void FrameUnit::set_bg(color bg) {
+    this->m_bg = bg;
 }
 
-void FrameUnit::set_fg(color* fg_ptr) {
-    this->m_fg_ptr = fg_ptr;
+void FrameUnit::set_fg(color fg) {
+    this->m_fg = fg;
 }
 
 void FrameUnit::set_char(char ch) {
@@ -51,26 +83,22 @@ std::string FrameUnit::compile() const {
     std::string u;
 
     // Compile foreground color
-    if (m_fg_ptr) {
-        u += "\033[38:2::";
-        u += std::to_string(m_fg_ptr->r);
-        u += ":";
-        u += std::to_string(m_fg_ptr->g);
-        u += ":";
-        u += std::to_string(m_fg_ptr->b);
-        u += 'm';
-    }
+    u += "\033[38:2::";
+    u += std::to_string(m_fg.r);
+    u += ":";
+    u += std::to_string(m_fg.g);
+    u += ":";
+    u += std::to_string(m_fg.b);
+    u += 'm';
 
     // Compile background color
-    if (m_bg_ptr) {
-        u += "\033[48:2::";
-        u += std::to_string(m_bg_ptr->r);
-        u += ":";
-        u += std::to_string(m_bg_ptr->g);
-        u += ":";
-        u += std::to_string(m_bg_ptr->b);
-        u += 'm';
-    }
+    u += "\033[48:2::";
+    u += std::to_string(m_bg.r);
+    u += ":";
+    u += std::to_string(m_bg.g);
+    u += ":";
+    u += std::to_string(m_bg.b);
+    u += 'm';
 
     /*if (!m_fg_ptr && !m_bg_ptr) {
         u += "\033[0m";
@@ -93,30 +121,30 @@ std::string FrameUnit::compile_pos() const
     return pos;
 }
 
-void FrameUnit::destroy_colors()
-{
-    destroy_bg_color();
-    destroy_fg_color();
-}
-
-void FrameUnit::destroy_bg_color()
-{
-    if (!m_bg_ptr) return;
-    delete m_bg_ptr;
-    m_bg_ptr = nullptr;
-}
-
-void FrameUnit::destroy_fg_color()
-{
-    if (!m_fg_ptr) return;
-    delete m_fg_ptr;
-    m_fg_ptr = nullptr;
-}
+//void FrameUnit::destroy_colors()
+//{
+//    destroy_bg_color();
+//    destroy_fg_color();
+//}
+//
+//void FrameUnit::destroy_bg_color()
+//{
+//    if (!m_bg_ptr) return;
+//    delete m_bg_ptr;
+//    m_bg_ptr = nullptr;
+//}
+//
+//void FrameUnit::destroy_fg_color()
+//{
+//    if (!m_fg_ptr) return;
+//    delete m_fg_ptr;
+//    m_fg_ptr = nullptr;
+//}
 
 bool FrameUnit::operator==(const FrameUnit& rhs) const {
     return m_x == rhs.m_x && m_y == rhs.m_y
         && m_char == rhs.m_char
-        && m_fg_ptr == rhs.m_fg_ptr && m_bg_ptr == rhs.m_bg_ptr;
+        && m_fg == rhs.m_fg && m_bg == rhs.m_bg;
 }
 
 bool FrameUnit::operator!=(const FrameUnit& rhs) const {
@@ -130,16 +158,16 @@ FrameUnit& FrameUnit::operator=(const FrameUnit& rhs) {
     this->m_x = rhs.m_x;
     this->m_y = rhs.m_y;
     this->m_char = rhs.m_char;
-    this->m_bg_ptr = rhs.m_bg_ptr;
-    this->m_fg_ptr = rhs.m_fg_ptr;
+    this->m_bg = rhs.m_bg;
+    this->m_fg = rhs.m_fg;
 
     return *this;
 }
 
 FrameUnit& FrameUnit::operator+=(const FrameUnit& rhs) {
     this->m_char = rhs.m_char;
-    if (rhs.m_bg_ptr) this->m_bg_ptr = rhs.m_bg_ptr;
-    if (rhs.m_fg_ptr) this->m_fg_ptr = rhs.m_fg_ptr;
+    this->m_bg = rhs.m_bg;
+    this->m_fg = rhs.m_fg;
     return *this;
 }
 
@@ -155,7 +183,7 @@ Frame::Frame(unsigned int w, unsigned int h) {
 
 Frame::~Frame() {}
 
-void Frame::rect(unsigned int x, unsigned int y, unsigned int w, unsigned int h, char ch, color* bg, color* fg)
+void Frame::rect(unsigned int x, unsigned int y, unsigned int w, unsigned int h, char ch, color bg, color fg)
 {
     for (size_t j = 0; j < h; j++) {
         size_t pos_y = y + j;
@@ -339,9 +367,9 @@ Image::Image(std::string path) {
 
 Image::~Image() {
     // Clear colors
-    for (auto& u : m_frame_units) {
+    /*for (auto& u : m_frame_units) {
         u.destroy_colors();
-    }
+    }*/
 }
 
 void Image::read(std::string path) {
@@ -361,15 +389,15 @@ void Image::read(std::string path) {
 
     for (int j = 0; j < m_height; j++) {
         for (int i = 0; i < m_width; i++) {
-            color* bg_col = new color();
-            color* fg_col = new color();
+            color bg_col;
+            color fg_col;
             unsigned char ch = 0;
 
             f.read(reinterpret_cast<char*>(&ch), sizeof ch);
             // background
-            f.read(reinterpret_cast<char*>(bg_col), sizeof color);
+            f.read(reinterpret_cast<char*>(&bg_col), sizeof color);
             // foreground
-            f.read(reinterpret_cast<char*>(fg_col), sizeof color);
+            f.read(reinterpret_cast<char*>(&fg_col), sizeof color);
 
             m_frame_units.push_back(FrameUnit(ch, bg_col, fg_col, i, j));
         }

@@ -28,7 +28,7 @@ public:
     /**
      * Create rectangle
      */
-    void rect(unsigned int x, unsigned int y, unsigned int w, unsigned int h, char ch, color* bg, color* fg);
+    void rect(unsigned int x, unsigned int y, unsigned int w, unsigned int h, char ch, color bg, color fg);
 
     /**
      * Draw image
