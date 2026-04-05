@@ -28,6 +28,9 @@ public:
 	GameObject(const char* name, const Vector2& vec);
 	GameObject(const char* name, double x, double y);
 
+	GameObject(GameObject&& rhs) noexcept;
+	GameObject(const GameObject& rhs);
+
 	/**
 	 * Get object name
 	 */

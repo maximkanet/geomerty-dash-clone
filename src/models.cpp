@@ -16,6 +16,18 @@ GameObject::GameObject(const char* name, double x, double y) {
     this->position = { x, y };
 }
 
+GameObject::GameObject(GameObject&& rhs) noexcept
+{
+    name = rhs.name;
+    position = rhs.position;
+}
+
+GameObject::GameObject(const GameObject& rhs)
+{
+    name = rhs.name;
+    position = rhs.position;
+}
+
 std::string GameObject::get_name() const {
     return name;
 }
@@ -44,7 +56,29 @@ void GameObject::set_position(Vector2 pos) {
 }
 
 Block::Block() : GameObject("block:block") {}
+Block::Block(GameObject& obj): GameObject(obj)
+{
+    m_collider->set_position(obj.get_position());
+    auto b_test = m_collider->get_bounds();
+}
 Block::~Block() {}
+
+void Block::set_position(double x, double y)
+{
+    position = { x, y };
+    m_collider->set_position(x, y);
+}
+
+void Block::set_position(Vector2 pos)
+{
+    position = pos;
+    m_collider->set_position(pos);
+}
+
+std::shared_ptr<physics::RectCollider> Block::get_collider() const
+{
+    return m_collider;
+}
 
 Spike::Spike() : GameObject("block:spike") {}
 Spike::~Spike() {}
@@ -131,8 +165,19 @@ Player::~Player() {
     //delete collider;
 }
 
-void Player::set_gravity(double g) {
-    this->m_gravity = g;
+void Player::add_velocity(Vector2 vel)
+{
+    m_velocity += vel;
+}
+
+void Player::set_velocity(Vector2 vel)
+{
+    m_velocity = vel;
+}
+
+Vector2 Player::get_velocity() const
+{
+    return m_velocity;
 }
 
 void Player::ground() {
@@ -145,8 +190,8 @@ bool Player::grounded() const {
 }
 
 void Player::move() {
-    if(!m_grounded) this->m_velocity -= { 0.0, m_gravity };
     this->position += m_velocity;
+    m_collider->set_position(this->position);
 }
 
 void Player::jump(double force) {
@@ -154,4 +199,9 @@ void Player::jump(double force) {
         m_velocity += Vector2(0, force);
         m_grounded = false;
     }
+}
+
+std::shared_ptr<physics::RectCollider> Player::get_collider() const
+{
+    return m_collider;
 }

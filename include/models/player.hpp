@@ -1,13 +1,14 @@
 #ifndef MODELS_PLAYER_HPP // include guard
 #define MODELS_PLAYER_HPP
 
+#include <memory>
 #include "game_object.hpp"
+#include "../physics/rect_collider.hpp"
 
 class Player : public GameObject {
 	Vector2 m_velocity = { 0.0, 0.0 };
-	//RectCollider* collider = new RectCollider(10, 10);
+	std::shared_ptr<physics::RectCollider> m_collider = std::make_shared<physics::RectCollider>(3.0, 3.0);
 
-	double m_gravity = 0.1;
 	bool m_grounded = false;
 
 public:
@@ -22,9 +23,19 @@ public:
 	//void set_game_mode(MODE game_mode);
 
 	/**
-	* Set the world gravity
+	* Add velocity
 	*/
-	void set_gravity(double m_gravity);
+	void add_velocity(Vector2 vel);
+
+	/**
+	* Set player velocity
+	*/
+	void set_velocity(Vector2 vel);
+
+	/**
+	* Get player velocity
+	*/
+	Vector2 get_velocity() const;
 
 	/**
 	* Set grounded to true
@@ -45,6 +56,11 @@ public:
 	* Add jump force
 	*/
 	void jump(double force);
+
+	/**
+	* Get player collider
+	*/
+	std::shared_ptr<physics::RectCollider> get_collider() const;
 
 private:
 	MODE game_mode = REGULAR;
