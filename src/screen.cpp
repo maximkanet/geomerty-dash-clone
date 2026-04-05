@@ -1,9 +1,39 @@
 #include "../include/screen.hpp"
 
-void raw(bool set) {
-#ifndef _WIN32:
-	set ? system("stty raw") : system("stty cooked");
-#else
+Terminal::Terminal() {}
+
+Terminal* Terminal::getInstance() {
+	/*
+	* Terminal instance
+	*/
+	static Terminal* instance = nullptr;
+
+	if(!instance) {
+		instance = new Terminal();
+	}
+	return instance;
+}
+
+void Terminal::refresh_terminal_size() {
+	struct winsize w;
+
+    // Get the window size
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &w) == -1) {
+		// Error getting terminal size ...
+        // std::cerr << "Error getting terminal size" << std::endl;
+        w.ws_col = 100;
+		w.ws_row = 100;
+    }
+	this->screen_cols = w.ws_col;
+	this->screen_rows = w.ws_row;
+	// Resize screen
+	buffer = std::vector<std::string>(screen_rows, std::string(screen_cols, ' '));
+	virtual_buffer = std::vector<std::string>(screen_rows, std::string(screen_cols, ' '));
+}
+
+void Terminal::raw(bool set)
+{
+#ifdef _WIN32
 	HANDLE hStdin = GetStdHandle(STD_INPUT_HANDLE);
 	DWORD mode;
 	GetConsoleMode(hStdin, &mode);
@@ -16,113 +46,118 @@ void raw(bool set) {
 	}
 
 	SetConsoleMode(hStdin, mode);
+#else
+	// if(set) {
+	// 	tcgetattr(STDIN_FILENO, &orig_termios);
+	// 	// atexit();
+
+	// 	termios raw = orig_termios;
+	// 	raw.c_lflag &= ~(ECHO | ICANON | ISIG | IEXTEN);
+	// 	raw.c_iflag &= ~(BRKINT | INPCK | ISTRIP | IXON | ICRNL);
+	// 	raw.c_oflag &= ~(OPOST);
+	// 	raw.c_cflag |= (CS8);
+
+	// 	tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+	// } else {
+	// 	tcsetattr(STDIN_FILENO, TCSANOW, &orig_termios);
+	// }
 #endif
 }
 
-Screen::Screen(int w, int h)
-{
-	// Initialize buffer
-	for (size_t i = 0; i < h; ++i) {
-		buffer.push_back(std::string(w, ' '));
-	}
-
-	// Initialize virtual buffer
-	for (size_t i = 0; i < h; ++i) {
-		virtual_buffer.push_back(std::string(w, ' '));
-	}
-
-	this->width = w;
-	this->height = h;
+int Terminal::get_char() {
+	#ifdef _WIN32
+		return _getch();
+	#else
+		return std::cin.get();
+	#endif
 }
 
-Screen::~Screen()
-{
-	buffer.~vector();
-	virtual_buffer.~vector();
+void Terminal::move_cursor(int x, int y) {
+	std::cout << "\033[" << y << ";" << x << "H";
 }
 
-void Screen::refresh()
+void Terminal::display_cursor(bool display) {
+	if(display) {
+		std::cout << "\033[?25h";
+	} else {
+		std::cout << "\033[?25l";
+	}
+}
+
+void Terminal::refresh()
 {
-	for (size_t j = 0; j < height; ++j) {
-		for (size_t i = 0; i < width; ++i) {
-			if (buffer[j][i] != virtual_buffer[j][i]) {
-				buffer[j][i] = virtual_buffer[j][i];
-				// Refresh on screen
-				auto s_row = std::to_string(j);
-				auto s_col = std::to_string(i);
-				// Set pixel on the terminal screen
-				std::cout << "\033[" + s_row + ";" + s_col + "H" << buffer[j][i];
+	for(size_t row = 0; row < screen_rows; ++row) {
+		for(size_t col = 0; col < screen_cols; ++col) {
+			if(buffer[row][col] != virtual_buffer[row][col]) {
+				buffer[row][col] = virtual_buffer[row][col];
+				move_cursor(row+1, col+1);
+				std::cout << buffer[row][col];
 			}
 		}
 	}
 }
 
-void Screen::move_to(int x, int y)
+void Terminal::clear()
 {
-	if (x < 0) x = 0;
-	else if (x >= width) x = width - 1;
+	std::cout << "\033[2J";
 
-	if (y < 0) y = 0;
-	else if (y >= height) y = height - 1;
+	move_cursor(1, 1);
 
-	auto s_col = std::to_string(x);
-	auto s_row = std::to_string(y);
-	std::cout << "\033[" + s_row + ";" + s_col + "H";
+	for(size_t row = 0; row < screen_rows; ++row) {
+		for(size_t col = 0; col < screen_cols; ++col) {
+			virtual_buffer[row][col] = ' ';
+			// TODO: set main buffer 
+		}
+	}
 }
 
-void Screen::color(int col)
+void Terminal::color(int col)
 {
 	auto s_col = std::to_string(col);
 	std::cout << "\x1B[38;5;" + s_col + "m";
 }
 
-void Screen::background(int col)
+void Terminal::background(int col)
 {
 	auto s_col = std::to_string(col);
 	std::cout << "\x1B[48;5;" + s_col + "m";
 }
 
-void Screen::reset()
+void Terminal::reset()
 {
 	// ANSI color reset
 	std::cout << "\x1B[m";
 }
 
-void Screen::clear()
+void Terminal::set_text(const std::string& text, int x, int y)
 {
-	// ANSI clear
-	std::cout << "\x1B[2J\x1B[H";
-
-	for (size_t j = 0; j < height; ++j) {
-		for (size_t i = 0; i < width; ++i) {
-			virtual_buffer[j][i] = ' ';
-		}
-	}
-}
-
-void Screen::print(std::string& text, int x, int y)
-{
-	if (x < 0 || x >= width || y < 0 || y >= height) 
-		throw std::invalid_argument("Invalid point");
+	// if (x < 0 || x >= screen_cols || y < 0 || y >= screen_rows) 
+	// 	throw std::invalid_argument("Invalid point coordinates.");
 
 	for (size_t i = 0; i < text.size(); ++i) {
 		if (text[i] == '\n') ++y;
-		if (x + i >= width || y >= height) break;
+		if (x + i >= screen_cols || y >= screen_rows) break;
 		virtual_buffer[y][x + i] = text[i];
 	}
 }
 
-void Screen::set_pixel(char ch, int x, int y)
+void Terminal::set_pixel(char ch, int x, int y)
 {
-	if (x < 0 || x >= width || y < 0 || y >= height) 
-		throw std::invalid_argument("Invalid point");
+	if (x < 0 || x >= screen_cols || y < 0 || y >= screen_rows) 
+	// 	throw std::invalid_argument("Invalid point coordinates.");
+		return;
 
 	virtual_buffer[y][x] = ch;
 }
 
-char Screen::get_pixel(int x, int y)
+char Terminal::get_pixel(int x, int y)
 {
-	if (x < 0 || x >= width || y < 0 || y >= height) 
-		throw std::invalid_argument("Invalid point");
+	if (x < 0 || x >= screen_cols || y < 0 || y >= screen_rows) 
+		throw std::invalid_argument("Invalid point coordinates.");
+
 	return buffer[y][x];
+}
+
+bool Terminal::pixel_exists(int x, int y) {
+	return !(x < 0 || x >= screen_cols || y < 0 || y >= screen_rows);
 }
