@@ -39,7 +39,7 @@ void terminal::alternate_screen(bool enable) {
 
 
 void terminal::display_cursor(bool enable) {
-	std::cout << "\033[25" << (enable ? "h" : "l") << std::flush;
+	std::cout << "\033[?25" << (enable ? "h" : "l") << std::flush;
 }
 
 std::pair<unsigned short, unsigned short> terminal::get_win_size() {
