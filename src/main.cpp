@@ -1,6 +1,9 @@
 ﻿// Main header
 #include "../include/main.hpp"
 #include "../include/terminal.hpp"
+// #include "args_helper.cpp"
+#include <unordered_map>
+#include <mutex>
 
 window_config::window_config(const std::string path) {
     this->load(path);
@@ -30,95 +33,330 @@ void window_config::save(const std::string path) {
     file << "height=" << height;
 }
 
-int main(int argc, char* argv[]) {
+bool kbhit() {
+    struct timeval tv = { 0L, 0L };
+    fd_set fds;
+    FD_ZERO(&fds);
+    FD_SET(STDIN_FILENO, &fds);
+    return select(STDIN_FILENO + 1, &fds, NULL, NULL, &tv) > 0;
+}
 
-    int x = 0;
-    init(); // Init terminal
-    std::cout << COLS << std::endl;
-    std::cout << ROWS << std::endl;
+std::mutex mtx;
+
+void read_input_buffer() {
+    raw(true);
+    static char raw_input_buffer[16];
+    char ch;
+    std::cout << "\033[2J";
+    if(read(STDERR_FILENO, raw_input_buffer, 15) > 0) std::cerr << "Error!" << std::endl;
+    tcflush(STDIN_FILENO, TCIFLUSH);
+    std::cout << "\033[2J";
+    std::cout << "\033[1;1H";
+    std::cout << "Input: " << raw_input_buffer << std::endl;
+    raw(false);
+}
+
+void control_rectangle() {
+    init();
     raw(true);
     display_cursor(false);
-    // Fill screen
-    for(size_t j = 0; j < ROWS; ++j) {
-        for(size_t i = 0; i < COLS; ++i) {
-            if(pixel_exists(i, j)) set_pixel('@', i, j);
-        }
-    }
+    clear();
+    set_text("Hello world!", 1, 2);
+    set_text("Hello world 2!", 1, 3);
+    set_text("Hello world 3!", 1, 4);
     refresh();
-    int _x = 0;
-    bool reverse = false;
-    int max = 20;
-    while(true) {
-        // std::this_thread::sleep_for(std::chrono::seconds(1));
-        char input = get_char();
-        if(input == 'q') break;
-        // Fill screen
-        for(size_t j = 0; j < ROWS; ++j) {
-            for(size_t i = 0; i < COLS; ++i) {
-                if(pixel_exists(i, j)) set_pixel('@', i, j);
+    clear();
+    set_text("Hello world!", 2, 0);
+    set_text("Hello world 2!", 2, 3);
+    set_text("Hello world 3!", 2, 4);
+    refresh();
+    char ch = 0;
+    int it = 0;
+    int max = 10;
+    int x = 0, y = 0, width = 1, height = 1;
+    while(ch != 'q') {
+        ch = get_char();
+        clear();
+        std::string text = "Input: ";
+        // text += std::to_string((int) ch);
+        text += ch;
+        // set_text(text, 0, 0);
+        if(ch == 'z') {
+            width += 1; 
+            height += 1;
+        }
+        if(ch == 'x') {
+            if(width > 0)
+                width -= 1;
+            if(height > 0)
+                height -= 1;
+        }
+        if(ch == 'd') x += 1;
+        else if(ch == 'a') x -= 1;
+        else if (ch == 'w') y -= 1;
+        else if (ch == 's') y += 1;
+        // draw rectangle
+        for(size_t i = 0; i < height; ++i) {
+            for(size_t j = 0; j < width; ++j) {
+                if(pixel_exists(x + j, y + i)) 
+                    set_pixel('*', x + j, y + i);
             }
         }
-        set_text("Input: " + input, 0, 0);
-        set_pixel('H', 0 + _x, 1);
-        set_pixel('e', 1 + _x, 1);
-        set_pixel('l', 2 + _x, 1);
-        set_pixel('l', 3 + _x, 1);
-        set_pixel('o', 4 + _x, 1);
+        set_text(text, 0, 0);
         refresh();
-        // reverse ? --_x : ++_x;
-        // if(_x < 0) {
-        //     reverse = false;
-        //     _x = 0;
-        // } else if (_x > max) {
-        //     reverse = true;
-        //     _x = max;
-        // }
     }
-    
-    refresh();
-    refresh();
-    refresh();
-    // while(1) {
-    //     std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    //     clear();
-    //     // Fill screen
-    //     for(size_t j = 0; j < ROWS; ++j) {
-    //         for(size_t i = 0; i < COLS; ++i) {
-    //             if(pixel_exists(i, j)) set_pixel('@', i, j);
-    //         }
-    //     }
-    //     set_text("Hello world", x + 1, 1);
-    //     // Draw rectangle
-    //     for(size_t j = 0; j < 4; ++j){
-    //         for(size_t i = 0; i < 4; ++i) {
-    //             int _x = x+i+1, _y = 2+j;
-    //             if(pixel_exists(_x, _y)) set_pixel('*', _x, _y);
-    //         }
-    //     }
-
-    //     refresh();
-    //     ++x;
-    //     if(x == 150) break;
-    // }
-    raw(false);
-    clear();
+    // get_char();
     display_cursor(true);
-    return 0;
+    raw(false);
+    endwin();
+}
 
-    // Get arguments from terminal
-    Args args(argc, argv);
+void draw_animated_rectangle() {
+    int width = 4, height = 4;
+    int x = 0, y = 1;
+    int count = 200;
 
-    if (args.has("--help") || args.has("-h")) {
-        // Show help info ...
-        std::cout << "This is help info" << std::endl;
-        return 0;
+    init();
+    raw(true);
+    display_cursor(false);
+
+    while(x < count) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        std::lock_guard<std::mutex> l(mtx);
+        clear();
+        std::string curr_pos = "Current position: ";
+        curr_pos += std::to_string(x);
+        curr_pos += ", ";
+        curr_pos += std::to_string(y);
+        set_text(curr_pos, 0, 0);
+        // Draw rectangle
+        for(int j = 0; j < height; ++j) {
+            for(int i = 0; i < width; ++i) {
+                if(pixel_exists(i + x, y + y))
+                    set_pixel('*', x + i, y + j);
+            }
+        }
+        refresh();
+        ++x;
     }
 
-    if (args.has("--window") || args.has("-w")) {
-        auto a = args.has("-w") ? args.get("-w") : args.get("--window");
-        for (const auto& arg : a) {
-            std::cout << arg << " ";
+    display_cursor(true);
+    raw(false);
+    endwin();
+}
+
+#define INPUT_BUFFER_LEN 16u
+#define EVENT_BUFFER_LEN (INPUT_BUFFER_LEN * 2u - 1u)
+
+#define KEY_ENTER 13
+#define KEY_ESCAPE 27
+#define KEY_UP_ARROW 0xAD
+#define KEY_DOWN_ARROW 0xAF
+#define KEY_RIGHT_ARROW 0xAE
+#define KEY_LEFT_ARROW 0xAC
+#define KEY_FIRE 0xA3
+#define KEY_RSHIFT (0x80+0x36)
+
+char input_buffer[INPUT_BUFFER_LEN]{};
+uint16_t event_buffer[INPUT_BUFFER_LEN]{};
+uint16_t *event_buf_loc;
+
+char convert_key(char ** buf) {
+    switch (**buf)
+    {
+    case '\012':
+        (*buf)++;
+        return KEY_ENTER;
+    case '\033':
+        (*buf)++;
+        switch(**buf) {
+            case '[':
+            (*buf)++;
+            switch(**buf) {
+                case 'A':
+                    (*buf)++;
+                    return KEY_UP_ARROW;
+                case 'B':
+                    (*buf)++;
+                    return KEY_DOWN_ARROW;
+                case 'C':
+                    (*buf)++;
+                    return KEY_RIGHT_ARROW;
+                case 'D':
+                    (*buf)++;
+                    return KEY_LEFT_ARROW;
+            }
+            default:
+            return KEY_ESCAPE;
         }
+    case ' ':
+        (*buf)++;
+        return KEY_FIRE;
+    default:
+        return std::tolower(*((*buf)++));
+    }
+}
+
+/**
+ * we cannot handle holding down multiple buttons at the same 
+ * time, due to limitations in terminal input processing
+ */
+
+void read_raw_input() {
+    static char prev_input_buffer[INPUT_BUFFER_LEN]{};
+    static char raw_input_buffer[INPUT_BUFFER_LEN]{};
+
+    // Copy current input buffer to prev input buffer
+    for(size_t i = 0; i < INPUT_BUFFER_LEN; ++i) {
+        prev_input_buffer[i] = input_buffer[i];
+    }
+    // Set '\0' for raw_input_buffer
+    for(size_t i = 0; i < INPUT_BUFFER_LEN; ++i) {
+        raw_input_buffer[i] = '\0';
+    }
+    // Reset input_buffer
+    for(size_t i = 0; i < INPUT_BUFFER_LEN; ++i) {
+        input_buffer[i] = '\0';
+    }
+    // Reset event_buffer
+    for(size_t i = 0; i < EVENT_BUFFER_LEN; ++i) {
+        event_buffer[i] = '\0';
+    }
+    event_buf_loc = event_buffer;
+    #ifndef _WIN32
+    read(2, raw_input_buffer, INPUT_BUFFER_LEN - 1u);
+    #endif
+    std::cout << "\033[0;0H" << "Input: ";
+    for(u_char ch: raw_input_buffer) {
+        std::cout << ch << " ,";
+    }
+    std::cout << std::endl << std::flush;
+    // Convert keys
+    char* raw_input_buffer_loc = raw_input_buffer;
+    char* input_buffer_loc = input_buffer;
+    while(*raw_input_buffer_loc)
+        *input_buffer_loc++ = convert_key(&raw_input_buffer_loc);
+
+    /* construct event array */
+    int i,j;
+    for (i = 0; input_buffer[i]; i++) {
+		/* skip duplicates */
+		for (j = i + 1; input_buffer[j]; j++) {
+			if (input_buffer[i] == input_buffer[j])
+				goto LBL_CONTINUE_1;
+		}
+
+		/* pressed events */
+		for (j = 0; prev_input_buffer[j]; j++) {
+			if (input_buffer[i] == prev_input_buffer[j])
+				goto LBL_CONTINUE_1;
+		}
+		*event_buf_loc++ = 0x0100 | input_buffer[i];
+
+	LBL_CONTINUE_1:;
+	}
+
+    // Depress events
+    for(i = 0; prev_input_buffer[i]; ++i) {
+        for(j = 0; input_buffer[j]; ++j) {
+            if(prev_input_buffer[i] == input_buffer[j]) {
+                goto LBL_CONTINUE;
+            }
+        }
+        *event_buf_loc++ = 0xFF & prev_input_buffer[i];
+        LBL_CONTINUE:;
+    }
+
+    event_buf_loc = event_buffer;
+}
+
+int get_key(int *pressed, unsigned char* key) {
+    if(!*event_buf_loc) return 0;
+    *pressed = *event_buf_loc >> 0;
+    *key = *event_buf_loc & 0xFF;
+    event_buf_loc++;
+    return 1;
+}
+
+static int shift_down = 0;
+
+static void update_shift_status(int pressed, u_char key) {
+    int change;
+    change = pressed ? 1 : -1;
+
+    if(key == KEY_RSHIFT) {{
+        shift_down += change;
+    }} 
+}
+
+void handle_input() {
+    init();
+    raw(true);
+    display_cursor(false);
+    while(true) {
+        int pressed;
+        u_char key;
+
+        read_raw_input();
+        while(get_key(&pressed, &key)) {
+            update_shift_status(pressed, key);
+
+            if(pressed) {
+
+            } else {
+                
+            }
+        }
+        // clear();
+        // // Show input buffer
+        // std::stringstream ss;
+        // ss << "Input array: ";
+        // for(char pressed_key: event_buffer) {
+        //     ss << pressed_key << ", ";
+        // }
+        // ss << std::endl;
+        // set_text(ss.str(), 0, 0);
+        // refresh();
+    }
+    display_cursor(true);
+    raw(false);
+    endwin();
+}
+
+/**
+ * Recognized options:
+ * - `--help` - show information about this program
+ * - `--window-size=[SIZEXY]` - set window size. For example `--window-size=1920x1080` 
+ */
+int main(int argc, char* argv[]) {
+    // Get arguments from terminal
+    // _ARGS_H init(argc, argv);
+    // if(_ARGS_H has_args()) {
+    //     auto it = _ARGS_H begin();
+    //     while(it != _ARGS_H end()) {
+    //         if(it->eq("--help") || it->eq("-h")) {
+    //             // Out the help information
+    //             std::cout << "The help information:" << std::endl;
+    //             std::cout << " empty ..." << std::endl;
+    //         } else if(it->eq("--window-size=x")) {
+    //             // some logic ...
+    //         } else {
+    //             std::cout << "Game: unrecognized option --some-option" << std::endl;
+    //             std::cout << "Try '--help' option for more information" << std::endl;
+    //             return -1;
+    //             // throw std::invalid_argument("unrecognized option --some-option");
+    //         }
+    //         it++;
+    //     }        
+    // }
+    if(argc > 1 && std::string(argv[1]) == "--help") {
+        std::cout << "About this application:" << std::endl;
+        std::cout << "The tanks implementation in console" << std::endl;
+        std::cout.flush();
+        return 0;
+    } else if(argc > 1 && std::string(argv[1]) == "--window-size") {
+        std::cout << "Configure window size ..." << std::endl;
+        return 0;
     }
 
     //window_config conf("window_config");
@@ -126,68 +364,20 @@ int main(int argc, char* argv[]) {
     //conf.save("Hello.txt");
 
     //! ========= TODO =========
-    // - Make window
-    // - Add loops (I/O, Compute, AI_Compute)
+    //// - Make window
+    //// - Add loops (I/O, Compute, AI_Compute)
 
-    // raw(true); // Enable raw mode
-
-    // // Game initialization
-    // Game game;
-
-    // std::mutex mtx;
-
-    // auto input_handler = [&game, &mtx]() {
-    //     std::unique_lock<std::mutex> l(mtx);
-    //     l.unlock();
-    //     while (1) {
-    //         int status = game.input();
-    //         if (status == STATE::EXIT) break;
-    //     }
-    //     l.lock();
-    //     std::cout << "Input (" << std::this_thread::get_id() << ") thread: completed" << std::endl;
-    //     l.unlock();
-    //     };
-    // auto output_handler = [&game, &mtx]() {
-    //     std::unique_lock<std::mutex> l(mtx);
-    //     l.unlock();
-    //     while (1) {
-    //         int status = game.draw();
-    //         if (status == STATE::EXIT) break;
-    //     }
-    //     l.lock();
-    //     std::cout << "Output (" << std::this_thread::get_id() << ") thread: completed" << std::endl;
-    //     l.unlock();
-    //     };
-
-    // auto compute_handler = [&game, &mtx]() {
-    //     std::unique_lock<std::mutex> l(mtx);
-    //     l.unlock();
-    //     while (1) {
-    //         int status = game.update();
-    //         if (status == STATE::EXIT) break;
-    //     }
-    //     l.lock();
-    //     std::cout << "Compute (" << std::this_thread::get_id() << ") thread: completed" << std::endl;
-    //     l.unlock();
-    //     };
-
-    // std::thread input(input_handler);
-    // std::thread output(output_handler);
-    // std::thread compute(compute_handler);
-    // //std::thread ai_compute([&game]() {
-    // //    while (true) {
-    // //        int status = game.update_ai();
-    // //        if (status == Game::STATE::EXIT) break;
-    // //    }
-    // //    std::cout << "AI compute (" << std::this_thread::get_id() << ") thread: completed" << std::endl;
-    // //});
-
-    // input.join();
-    // output.join();
-    // compute.join();
-    // //ai_compute.join();
-
-    // raw(false); // Disable raw mode
+    // An idea that needs to be realized:
+    /*  
+        We have 3 modules of the program, these are: InputManager, 
+        ScreenManager and Game (game implementation). These modules 
+        are not very interconnected, so they will be easy to edit or 
+        move to another project. It may be appropriate to make a kind 
+        of Renderer that will prepare the game for rendering, that is, 
+        if the game is rendered in the console, then there will be one 
+        implementation of this system, if in a window on a specific 
+        platform (Windows, Unix/Linux), then another.
+    */
 
     return 0;
 }
