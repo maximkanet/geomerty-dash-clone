@@ -38,7 +38,7 @@ public:
     /**
      * Draw image
      */
-    void draw_image(int x, int y, std::shared_ptr<Image> img);
+    void draw_image(int x, int y, Image& img);
 
     /**
      * Set text

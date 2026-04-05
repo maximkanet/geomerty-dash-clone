@@ -193,14 +193,11 @@ void Frame::rect(int x, int y, unsigned int w, unsigned int h, FrameUnit& f_unit
     }
 }
 
-void Frame::draw_image(int x, int y, std::shared_ptr<Image> img)
+void Frame::draw_image(int x, int y, Image& img)
 {
-    // Nothing to draw
-    if (img == nullptr) return;
-
-    unsigned int w = img->get_width();
-    unsigned int h = img->get_height();
-    auto img_units = img->get_frame_units();
+    unsigned int w = img.get_width();
+    unsigned int h = img.get_height();
+    auto img_units = img.get_frame_units();
 
     for (unsigned int j = 0; j < h; j++) {
         for (unsigned int i = 0; i < w; i++) {
