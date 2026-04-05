@@ -4,59 +4,62 @@
 #include "../vector2.hpp"
 #include <vector>
 
-class RectCollider {
-    double m_width, m_height;
-    Vector2 m_position;
-public:
-    /*
-    * Create rectangle collider
-    */
-    explicit RectCollider(double w, double h);
+namespace physics {
 
-    /*
-    * Create rectangle collider and set coordinates
-    */
-    RectCollider(double x, double y, double w, double h);
+    class RectCollider {
+        double m_width, m_height;
+        Vector2 m_position;
+    public:
+        /*
+        * Create rectangle collider
+        */
+        explicit RectCollider(double w, double h);
 
-    /**
-    * Get collider position
-    */
-    Vector2 get_position() const;
+        /*
+        * Create rectangle collider and set coordinates
+        */
+        RectCollider(double x, double y, double w, double h);
 
-    /**
-    * Set collider position
-    */
-    void set_position(const Vector2& vec);
+        /**
+        * Get collider position
+        */
+        Vector2 get_position() const;
 
-    /**
-    * Set collider position
-    */
-    void set_position(double x, double y);
+        /**
+        * Set collider position
+        */
+        void set_position(const Vector2& vec);
 
-    /**
-    * Get collider width
-    */
-    double get_width() const;
+        /**
+        * Set collider position
+        */
+        void set_position(double x, double y);
 
-    /**
-    * Get collider height
-    */
-    double get_height() const;
+        /**
+        * Get collider width
+        */
+        double get_width() const;
 
-    /*
-    * Calculate boundaries relative to the center of object.
-    */
-    std::vector<Vector2> get_bounds() const;
+        /**
+        * Get collider height
+        */
+        double get_height() const;
 
-    /**
-     * Check if another collider intersects
-     */
-    Vector2 overlaps(RectCollider& other) const;
+        /*
+        * Calculate boundaries relative to the center of object.
+        */
+        std::vector<Vector2> get_bounds() const;
 
-    /**
-     * Get distance to another collider
-     */
-    float distance_to(RectCollider& other, Vector2& origin);
-};
+        /**
+         * Check if another collider intersects
+         */
+        Vector2 overlaps(RectCollider& other) const;
+
+        /**
+         * Get distance to another collider
+         */
+        float distance_to(RectCollider& other, Vector2& origin);
+    };
+} // namespace physics
 
 #endif // !PHYSICS_RECT_COLLIDER_HPP
