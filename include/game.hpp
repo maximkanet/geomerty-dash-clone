@@ -1,395 +1,280 @@
-#include <string>
-#include <iostream>
-#include <sstream>
+#ifndef GAME_HPP // include gueard
+#define GAME_HPP
+
 #include <vector>
-#include "vector2.hpp"
-#include "input_manager.hpp"
+#include <thread>
+#include <string>
+#include <map>
 
-#define ANSI_CLEAR  "\x1B[2J\x1B[H" 
-#define ANSI_COLOR_RESET "\x1B[m"
+#include "renderer/renderer.hpp"
+#include "models/player.hpp"
+#include "models/follow_camera.hpp"
 
-/*
-* Get color using number between 0 and 256
-*/
-#define COLOR (n) "\x1B[38:5:" #n "m" ANSI_COLOR_RESET
+// Asset extension
+#define ASSET_EXT ".asset"
 
-/*
-* Get background color using number between 0 and 256
-*/
-#define BACKGROUND_COLOR(n) "\x1B[48:5:" #n "m" ANSI_COLOR_RESET
-// #define BACKGROUND_COLOR(n, c) "\x1B[48:5:" #n "m" c ANSI_COLOR_RESET
+// Asset names
+#define ASSET_PLAYER "player"
+#define ASSET_BLOCK "block"
+#define ASSET_SPIKE "spike"
 
-enum STATE {
-	EXIT = -1,
-	HANDLE = 0,
-	MENU = 1,
-	LEVEL = 2
-};
+#define ASSET_MENU_LEFT_ARROW_TRANSPARENT ""
+#define ASSET_MENU_LEFT_ARROW ""
+#define ASSET_MENU_RIGHT_ARROW_TRANSPARENT ""
+#define ASSET_MENU_RIGHT_ARROW ""
 
 /**
 * The game class
 */
 class Game {
-private:
-	/**
-	* Base game object class
-	*/
-	class GameObject {
-	protected:
-		/**
-		 * Game object name
-		 */
-		std::string name;
-
-		/**
-		 * Game object world position
-		 */
-		Vector2 world_pos;
-	public:
-		/**
-		* Game object x, y
-		*/
-		explicit GameObject(const char* name, float x, float y);
-
-		/**
-		* Set new position
-		*/
-		void set_xy(float x, float y);
-
-		/**
-		* Get world x
-		*/
-		float get_x();
-
-		/**
-		* Get world y
-		*/
-		float get_y();
-
-		/**
-		 * Get object name
-		 */
-		std::string get_name() const;
-	};
-
-	/**
-	* Collider class
-	*/
-	class Collider: public GameObject {
-	protected:
-		int width, height;
-	public:
-		/**
-		* Construct collider using width and height
-		*/
-		explicit Collider(int w, int h);
-
-		/**
-		* Construct width, height, x, y
-		*/
-		Collider(int w, int h, int x, int y);
-
-		/**
-		* Check overlaps
-		*/
-		bool overlaps(const Collider& other);
-	};
-
-	/**
-	* Entity class
-	*/
-	class Entity: public GameObject {
-	protected:
-		/**
-		* Entity direction
-		*/
-		Vector2 direction;
-
-		/**
-		* The direction scalar
-		*/
-		int speed = 0;
-
-		/*
-		* Health points
-		*/
-		int hp;
-
-		/**
-		* Entity collider (optional, defines in contructor)
-		*/
-		Collider* collider = nullptr;
-
-	public:
-		explicit Entity(int hp);
-
-		enum DIRECTION {
-			NORTH = 0,
-			EAST = 1,
-			SOUTH = 2,
-			WEST = 3
-		};
-
-		/**
-		* Move entity
-		*/
-		virtual void move() = 0;
-
-		/**
-		* Set direction using enum DIRECTION
-		*/
-		void set_direction(int direction);
-
-		/**
-		* Set direction as a vector2
-		*/
-		void set_direction(int x, int y);
-
-		/**
-		* Set speed
-		*/
-		void set_speed(int);
-
-		/**
-		* Get speed
-		*/
-		int get_speed() const;
-
-		/**
-		* Get health points
-		*/
-		int get_hp();
-
-		/**
-		* Checks if entities have collided
-		*/
-		bool collide_with(const Collider& other);
-	};
-
-	/**
-	* Bullet class
-	*/
-	class Bullet: public Entity {
-	protected:
-		int damage;
-	public:
-		Bullet(int damage);
-
-		/**
-		* Get damage
-		*/
-		void get_damage();
-		void move() override;
-	};
-
-	/**
-	* Player class
-	*/
-	class Player: public Entity {
-	public:
-		/**
-		* Spawn bullet
-		*/
-		Bullet* fire();
-
-		void move() override;
-	};
-
-	/**
-	* Enemy class
-	*/
-	class Enemy: public Entity {
-	protected:
-		std::vector<Vector2> path_to_flag;
-	public:
-		/**
-		* Enemy brain neurons
-		*/
-		void think();
-
-		/**
-		* Enemy move
-		*/
-		void move() override;
-	};
-
-	/**
-	* Block class
-	*/
-	class Block: public GameObject {
-	protected:
-		float resistance = 1.0;
-		Collider* collider = nullptr;
-	public:
-		/**
-		* Get collider
-		*/
-		Collider* get_collider();
-
-		/**
-		* Checks if entities have collided
-		*/
-		bool collide_with(const Collider& collider);
-	};
-
-	/**
-	* Water class
-	*/
-	class Water: public Block {
-
-	};
-
-	/**
-	* Brick class
-	*/
-	class Brick: public Block {
-
-	};
-
-	/**
-	* Flag class
-	*/
-	class Flag: public Block {
-
-	};
-
-	/**
-	* Protected brick class
-	*/
-	class ProtectedBrick: public Block {
-
-	};
-
-	template<typename _EntityType>
-	class Spawner {
-	protected:
-		int count = 0;
-		Vector2 spawn_point;
-	public:
-		explicit Spawner(float x, float y, int count);
-		explicit Spawner(Vector2 point, int count);
-		
-		/**
-		 * Returns the number of remaining objects
-		 */
-		int remains();
-
-		/**
-		 * Returns pointer to new entity
-		 */
-		_EntityType* spawn();
-	};
-
-	/**
-	* Map class
-	*/
-	class Map {
-	protected:
-		std::vector<Entity> entities;
-		std::vector<Block> blocks;
-		int width, height;
-		Player* player = nullptr;
-	public:
-		/**
-		* Create map by `width` and `height`
-		*/
-		explicit Map(int w, int h);
-
-		Player& get_player();
-		std::vector<Entity>& get_entities();
-		std::vector<Block>& get_blocks();
-		int get_width();
-		int get_height();
-
-		/**
-		 * Get player map posititon
-		 */
-		void get_player_pos();
-	};
-
 public:
 	Game();
-
-	void run();
+	~Game();
 
 	/**
-	* Load the map.
-	* To check loading status using the `get_state` method
+	* Class represents the signal that was sent by the game
 	*/
-	Map* load_map(const std::string& path_to_file);
+	class Signal {
+	public:
+		enum SignalType {
+			NONE,
+			EXIT
+		};
+	};
 
 	/**
-	* Load the map
-	* To check loading status using the `get_state` method
+	* Class represents the scene name of the game
 	*/
-	Map* load_map(const char* path_to_file);
+	class Scene {
+	public:
+		enum SceneName {
+			NONE, LEVEL, MENU
+		};
+	};
 
 	/**
-	 * Get loaded map
-	 */
-	Map* get_map();
-
-	/**
-	* Get game state
+	* Class represents level
 	*/
-	int get_state();
+	class Level {
+		/**
+		* The name of the level
+		*/
+		std::string m_name;
 
-	// void on_event(int state, void* callback);
+		/**
+		* ========= Level metadata =========
+		*/
+		unsigned int m_attempts_number = 0;
+		std::string m_difficulty = "normal";
+		Vector2* m_record_point = nullptr;
+
+		/**
+		* Level objects
+		*/
+		std::vector<GameObjectType> m_game_objects;
+
+		/**
+		* Level special objects
+		*/
+		std::shared_ptr<Player> m_player_ptr;
+		std::shared_ptr<FollowCamera> m_camera_ptr;
+
+		/**
+		* Level status. 
+		* Will be true if game objects were loaded, 
+		* false if they unloaded / not loaded yet
+		*/
+		bool m_loaded = false;
+
+	public:
+		/**
+		* Create new level intance
+		*/
+		Level();
+		~Level();
+
+		/**
+		* Get level name
+		*/
+		std::string get_name() const;
+
+		/**
+		* Load full level data, means data about game objects
+		*/
+		void load();
+
+		/**
+		* Clear level game objects data
+		*/
+		void unload();
+
+		/**
+		* Returns true if this level was loaded false otherwise
+		*/
+		bool loaded() const;
+
+		/**
+		* Save level progress
+		*/
+		void save(std::string dist);
+
+		/**
+		* Get attempts number
+		*/
+		unsigned int get_attempts_number() const;
+
+		/**
+		* Reload level
+		*/
+		void next_attempt();
+
+		/**
+		* Get camera
+		*/
+		std::shared_ptr<FollowCamera> get_camera() const;
+
+		/**
+		* Apply the camera
+		*/
+		void apply_camera(std::shared_ptr<FollowCamera> camera_ptr);
+
+		/**
+		* Get player
+		*/
+		std::shared_ptr<Player> get_player() const;
+
+		/**
+		* Spawn player on the specific point on the map
+		*/
+		void spawn_player(Vector2 pos, std::shared_ptr<Player> player);
+
+		/**
+		* Get environment
+		*/
+		std::vector<GameObjectType> get_environment() const;
+	};
 
 	/**
-	* Get exception if detected.
-	* Use this method combined with `get_state` 
-	* (it will return the error (negative) code)
+	* Load assets from directory
 	*/
-	std::exception get_exeption();
+	void load_assets(std::string from_dir);
 
 	/**
-	* Get input manager
+	* Get asset pointer
 	*/
-	InputManager* get_input_manager() const;
+	std::shared_ptr<Image> get_asset(std::string name) const;
 
 	/**
-	 * Update level events, collisions
-	 */
-	void update(long now);
+	* Load levels using data about levels from meta file
+	*/
+	void load_levels(std::string levels_dir, std::string meta_file_path);
 
 	/**
-	 * Update enemies
-	 */
-	void update_ai(long now);
+	* Get current loaded level
+	*/
+	std::shared_ptr<Level> get_level() const;
 
 	/**
-	 * Draw game level
-	 */
-	void draw(long now);
+	* Load player data
+	*/
+	void load_player_data(std::string path);
 
 	/**
-	 * Handle level input
-	 */
-	void input();
+	* Get player
+	*/
+	std::shared_ptr<Player> get_player() const;
+
+	/**
+	* Get current scene
+	*/
+	Scene::SceneName get_current_scene() const;
+
+	/**
+	* Change current scene
+	*/
+	void change_scene(Scene::SceneName scene_name);
+
+	/**
+	* Retuns true if current signal equals signal from argument, false otherwise
+	*/
+	bool check_signal(Signal::SignalType signal) const;
+
+	/**
+	* Make new signal
+	*/
+	void make_signal(Signal::SignalType signal);
+
+	/**
+	* Increase level iterator
+	*/
+	void next_level();
+
+	/**
+	* Decreace level iterator
+	*/
+	void prev_level();
+
+	/**
+	* Returns true if level iterator has next item false otherwise
+	*/
+	bool has_next_level();
+
+	/**
+	* Returns true if level iterator has previous item false otherwise
+	*/
+	bool has_prev_level();
+
+	/**
+	* Returns true if levels non-empty
+	*/
+	bool has_levels() const;
+
+	/**
+	* Get terminal renderer
+	*/
+	std::shared_ptr<TerminalRenderer> get_renderer() const;
+
+	/**
+	* Apply renderer exists
+	*/
+	void apply_renderer(std::shared_ptr<TerminalRenderer> r_ptr);
+
+	/**
+	* Create renderer and apply to itself.
+	* Returns created renderer
+	*/
+	void apply_renderer(unsigned int width, unsigned int height);
+
+	/**
+	* Using terminal renderer data, make follow camera
+	*/
+	std::shared_ptr<FollowCamera> make_level_camera();
+
+	/**
+	* Render the game
+	*/
+	void render();
+
+	/**
+	* Print exceptions
+	*/
+	void print_exceptions(std::ostream& o);
 
 private:
-	// InputManager inputManager;
+	std::map<std::string, std::shared_ptr<Image>> m_assets;
+	Scene::SceneName m_current_scene = Scene::NONE;
+	Signal::SignalType m_current_signal = Signal::NONE;
+
+	std::vector<Level> m_levels;
+	std::vector<Level>::const_iterator m_levels_iterator = m_levels.end();
+
+	std::shared_ptr<TerminalRenderer> m_renderer_ptr;
+	std::shared_ptr<Player> m_player_ptr;
 
 	/**
-	* Thrown exception. 
-	* If the application throws an exception that indicates the state, 
-	* you can get it using the `get_exception` method
+	* Error messages. Messages from exceptions
 	*/
-	std::exception thrown_exception;
-
-	/**
-	* Game map
-	*/
-	Map* map = nullptr;
-
-	/**
-	* -1: Game throw exception (error)
-	*  0: Game (level) completed
-	*  1: Game run
-	*  2: Game pause
-	*  3: Map loading
-	*  4: Prepared
-	*/
-	int state = 0;
+	std::vector<std::string> m_error_messages;
 };
+
+#endif // !GAME_HPP
