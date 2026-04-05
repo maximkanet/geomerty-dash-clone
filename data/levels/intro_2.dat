@@ -1,0 +1,24 @@
+2. Introduction test 2
+easy
+0 0
+20
+entity:player 0 5
+block:spike 12 6
+block:block 8 2
+block:block 12 2
+block:block 16 2
+block:block 20 2
+block:block 24 2
+block:block 28 2
+block:block 32 2
+block:block 36 2
+block:block 40 2
+block:block 44 2
+block:block 62 6
+block:block 70 6
+block:block 70 10
+block:block 78 6
+block:block 78 10
+block:block 78 14
+block:block 98 2
+block:block 118 2
