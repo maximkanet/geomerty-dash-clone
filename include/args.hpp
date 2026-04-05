@@ -1,6 +1,7 @@
 ﻿#include <map>
 #include <string>
 #include <vector>
+#include <algorithm>
 
 class Args {
 	std::vector<std::string> args;
@@ -20,7 +21,7 @@ public:
 	/*
 	* Сheck if the argument is in the input list of arguments
 	*/
-	bool has(std::string&);
+	bool has(const std::string&);
 
 	/*
 	* Сheck if the argument is in the input list of arguments
@@ -30,7 +31,7 @@ public:
 	/*
 	* Get arguments 
 	*/
-	std::vector<std::string> get(std::string&);
+	std::vector<std::string> get(const std::string&);
 
 	/*
 	* Get arguments

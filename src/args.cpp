@@ -23,7 +23,7 @@ std::pair<std::string, std::string> Args::parse(std::string explicit_arg)
 	};
 }
 
-bool Args::has(std::string& arg)
+bool Args::has(const std::string& arg)
 {
 	auto it = std::find(args.begin(), args.end(), arg);
 	return it != args.end();
@@ -31,10 +31,11 @@ bool Args::has(std::string& arg)
 
 bool Args::has(const char* arg)
 {
-	return this->has(std::string(arg));
+	const auto _arg = std::string(arg);
+	return this->has(_arg);
 }
 
-std::vector<std::string> Args::get(std::string& arg)
+std::vector<std::string> Args::get(const std::string& arg)
 {
 	std::vector<std::string> out;
 	auto it = std::find(args.begin(), args.end(), arg);
@@ -55,5 +56,6 @@ std::vector<std::string> Args::get(std::string& arg)
 }
 
 std::vector<std::string> Args::get(const char* arg) {
-	return this->get(std::string(arg));
+	const auto _arg = std::string(arg);
+	return this->get(_arg);
 }
