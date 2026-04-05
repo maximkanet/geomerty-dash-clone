@@ -63,13 +63,15 @@ Vector2 RectCollider::overlaps(RectCollider& rhs) const {
 }
 
 std::vector<Vector2> RectCollider::get_bounds() const {
-    Vector2 left_top = this->m_position;
-    Vector2 right_top = this->m_position + Vector2{ m_width, 0 };
-    Vector2 right_bottom = this->m_position + Vector2{ m_width, m_height };
-    Vector2 left_bottom = this->m_position + Vector2{ 0, m_height };
     Vector2 center = Vector2{ m_width / 2, m_height / 2 };
-    return { left_top - center, right_top - center,
-        right_bottom - center, left_bottom - center };
+    Vector2 left_top = this->m_position;
+    left_top.x -= m_width / 2;
+    left_top.y += m_height / 2;
+    Vector2 right_top = left_top + Vector2{ m_width, 0.0 };
+    Vector2 right_bottom = right_top + Vector2{ 0.0, m_height };
+    Vector2 left_bottom = left_top + Vector2{ 0.0, m_height };
+    return { left_top, right_top,
+        right_bottom, left_bottom };
 }
 
 //collision_info check_intersection(const RectCollider& lhs, const RectCollider& rhs) {
