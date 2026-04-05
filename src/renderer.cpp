@@ -230,7 +230,7 @@ void Frame::set_text(int x, int y, std::string text)
             pos_x = x;
             continue;
         }
-        if (pos_x > m_width - 1 || pos_x < 0) continue;
+        if (pos_x > m_width - 1 || pos_x < 0 || pos_y < 0) continue;
         if (pos_y > (int) m_height - 1) break;
         unsigned int pos = pos_y * m_width + pos_x;
         m_buffer[pos] = FrameUnit(ch, pos_x, pos_y);
