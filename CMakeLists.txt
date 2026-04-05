@@ -4,19 +4,13 @@ project(Game LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(app 
-# Header files
-"include/terminal.hpp"
-"include/game.hpp"
-"include/vector2.hpp"
-"include/models.hpp"
-"include/input_manager.hpp"
-"include/renderer.hpp"
-# Source files
+add_executable(app
+"src/args_helper.cpp"
+"src/collision.cpp"
+"src/game.cpp"
 "src/main.cpp"
+"src/models.cpp"
+"src/renderer.cpp"
 "src/terminal.cpp"
 "src/vector2.cpp"
-"src/models.cpp"
-"src/input_manager.cpp"
-"src/renderer.cpp"
-"src/game.cpp")
+)
