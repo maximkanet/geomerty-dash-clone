@@ -1,4 +1,6 @@
-#include "../include/renderer.hpp"
+#include "../include/renderer/renderer.hpp"
+
+#include <fstream>
 
 FrameUnit::FrameUnit(char ch, color* bg, color* fg, unsigned int x, unsigned int y)
     : m_char(ch), m_bg_ptr(bg), m_fg_ptr(fg), m_x(x), m_y(y) {}
@@ -89,6 +91,26 @@ std::string FrameUnit::compile_pos() const
     return pos;
 }
 
+void FrameUnit::destroy_colors()
+{
+    destroy_bg_color();
+    destroy_fg_color();
+}
+
+void FrameUnit::destroy_bg_color()
+{
+    if (!m_bg_ptr) return;
+    delete m_bg_ptr;
+    m_bg_ptr = nullptr;
+}
+
+void FrameUnit::destroy_fg_color()
+{
+    if (!m_fg_ptr) return;
+    delete m_fg_ptr;
+    m_fg_ptr = nullptr;
+}
+
 bool FrameUnit::operator==(const FrameUnit& rhs) const {
     return m_x == rhs.m_x && m_y == rhs.m_y
         && m_char == rhs.m_char
@@ -143,6 +165,48 @@ void Frame::rect(unsigned int x, unsigned int y, unsigned int w, unsigned int h,
             ptr->set_bg(bg);
             ptr->set_fg(fg);
         }
+    }
+}
+
+void Frame::draw_image(unsigned int x, unsigned int y, const Image* img)
+{
+    if (img == nullptr) return;
+
+    unsigned int w = img->get_width();
+    unsigned int h = img->get_height();
+    auto img_units = img->get_frame_units();
+
+    for (unsigned int j = 0; j < h; j++) {
+        for (unsigned int i = 0; i < w; i++) {
+            // Get positon of pixel
+            int pos_x = i + x;
+            int pos_y = j + y;
+            // Pixel on screen ?
+            if (pos_x < 0 || pos_y < 0 || pos_x > m_width - 1 || pos_y > m_height - 1) 
+                continue;
+            // Calculate indexes
+            unsigned int index = pos_x + pos_y * m_width;
+            unsigned int img_index = i + j * w;
+            // Insert frame unit from image to frame buffer
+            m_buffer[index] = img_units[img_index];
+        }
+    }
+}
+
+void Frame::set_text(unsigned int x, unsigned int y, std::string text)
+{
+    unsigned int pos_x = x;
+    unsigned int pos_y = y;
+    for (const char ch: text) {
+        if (ch == '\n') {
+            pos_y++;
+            pos_x = x;
+            continue;
+        }
+        if (pos_x > m_width - 1) continue;
+        unsigned int pos = pos_y * m_width + pos_x;
+        m_buffer[pos] = FrameUnit(ch, pos_x, pos_y);
+        pos_x++;
     }
 }
 
@@ -253,4 +317,85 @@ void TerminalRenderer::render() {
         ss << u.compile_pos() << u.compile();
     }
     printf(ss.str().c_str());
+}
+
+Image::Image(std::string path) {
+    if (path_exists(path)) {
+        read(path);
+    }
+    else {
+        std::string msg = "Cannot open image: ";
+        msg += path;
+        throw std::exception(msg.c_str());
+    }
+}
+
+Image::~Image() {
+    // Clear colors
+    for (auto& u : m_frame_units) {
+        u.destroy_colors();
+    }
+}
+
+void Image::read(std::string path) {
+    std::ifstream f;
+    f.open(path, std::ios::binary);
+    if (f.fail()) {
+        f.close();
+        return;
+    }
+
+    // Read image size
+
+    f >> m_width;
+    f >> m_height;
+
+    // Read image data
+
+    for (int j = 0; j < m_height; j++) {
+        for (int i = 0; i < m_width; i++) {
+            color* bg_col = new color();
+            color* fg_col = new color();
+            unsigned char ch;
+
+            f >> ch;
+
+            // Read background color
+            f >> bg_col->r;
+            f >> bg_col->g;
+            f >> bg_col->b;
+
+            // Read foreground color
+            f >> fg_col->r;
+            f >> fg_col->g;
+            f >> fg_col->b;
+
+            m_frame_units.push_back(FrameUnit(ch, bg_col, fg_col, i, j));
+        }
+    }
+
+    f.close();
+}
+
+bool Image::path_exists(std::string p) {
+    std::ifstream f;
+    f.open(p, std::ios::binary);
+    if (f.fail()) {
+        f.close();
+        return false;
+    }
+    f.close();
+    return true;
+}
+
+std::vector<FrameUnit> Image::get_frame_units() const {
+    return m_frame_units;
+}
+
+unsigned int Image::get_width() const {
+    return m_width;
+}
+
+unsigned int Image::get_height() const {
+    return m_height;
 }
