@@ -338,7 +338,7 @@ void Game::render_level(Frame* frame) {
 	frame->set_text(proj.x, proj.y, ss.str());
 
 	// Draw debug info
-	ss.clear();
+	ss.str(std::string());
 
 	ss << "Player at: [" << m_player.get_position().x;
 	ss << ", " << m_player.get_position().y << "]";
