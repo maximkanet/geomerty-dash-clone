@@ -33,7 +33,7 @@ public:
     /**
      * Draw image
      */
-    void draw_image(unsigned int x, unsigned int y, const Image* img);
+    void draw_image(unsigned int x, unsigned int y, std::shared_ptr<Image> img);
 
     /**
      * Set text

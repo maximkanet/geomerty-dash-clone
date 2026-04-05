@@ -35,11 +35,11 @@ FrameUnit::FrameUnit(char ch, color bg, color fg, unsigned int x, unsigned int y
 }
 
 FrameUnit::FrameUnit(char ch, color bg, unsigned int x, unsigned int y) 
-    : FrameUnit(ch, bg, color::hex(0xf1faee), x, y) {
+    : FrameUnit(ch, bg, color::hex(DEFAULT_FOREGROUND_COLOR), x, y) {
 }
 
 FrameUnit::FrameUnit(char ch, unsigned int x, unsigned int y) 
-    : FrameUnit(ch, color::hex(0x343a40), color::hex(0xf1faee), x, y) {}
+    : FrameUnit(ch, color::hex(DEFAULT_BACKGROUND_COLOR), color::hex(DEFAULT_FOREGROUND_COLOR), x, y) {}
 
 FrameUnit::~FrameUnit() {
     
@@ -182,7 +182,7 @@ void Frame::rect(unsigned int x, unsigned int y, unsigned int w, unsigned int h,
     }
 }
 
-void Frame::draw_image(unsigned int x, unsigned int y, const Image* img)
+void Frame::draw_image(unsigned int x, unsigned int y, std::shared_ptr<Image> img)
 {
     if (img == nullptr) return;
 

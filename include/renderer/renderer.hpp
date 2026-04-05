@@ -7,6 +7,8 @@
 #include "frame.hpp"
 
 #define DEFAULT_FRAME_UNIT_CHAR ' '
+#define DEFAULT_BACKGROUND_COLOR 0x0C0C0C
+#define DEFAULT_FOREGROUND_COLOR 0xF2F2F2
 
 /**
  * Terminal renderer
