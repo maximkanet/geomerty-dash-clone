@@ -24,7 +24,22 @@ void raw(bool enable) {
 
 	SetConsoleMode(hStdin, mode);
 	#else
-	enable ? system("stty raw") : system("stty cooked");
+	static struct termios orig_term;
+	if(enable) {
+		tcgetattr(STDIN_FILENO, &orig_term);
+		// atexit(disableRawMode);
+		
+		struct termios raw = orig_term;
+		raw.c_lflag &= ~(ECHO | ICANON | ISIG | IEXTEN);
+		raw.c_iflag &= ~(BRKINT | INPCK | ISTRIP | IXON | ICRNL);
+		raw.c_oflag &= ~(OPOST);
+		raw.c_cflag |= (CS8);
+		
+		tcsetattr(STDIN_FILENO, TCSAFLUSH, &raw);
+	} else {
+		tcsetattr(STDIN_FILENO, TCSAFLUSH, &orig_term);
+	}
+	// enable ? system("stty raw") : system("stty cooked");
 	#endif
 }
 
@@ -60,11 +75,16 @@ void refresh_terminal_size() {
 	VIRTUAL_BUFFER.resize(ROWS, std::string(COLS, ' '));
 }
 
-int get_char() {
+char get_char() {
 	#ifdef _WIN32
 		return _getch();
 	#else
-		return std::cin.get();
+	char c;
+	if (read(STDIN_FILENO, &c, 1) == -1) {
+        perror("read");
+        exit(EXIT_FAILURE);
+    }
+    return c;
 	#endif
 }
 
@@ -85,12 +105,10 @@ void refresh() {
     for(size_t r = 0; r < ROWS; ++r) {
         for(size_t c = 0; c < COLS; ++c) {
 			if(BUFFER[r][c] != VIRTUAL_BUFFER[r][c]) {
-            	int x = c, y = r;
-				std::cout << "\033[" << y << ";" << x << "H" << VIRTUAL_BUFFER[r][c];
+				move_cursor(c + 1, r + 1);
 				BUFFER[r][c] = VIRTUAL_BUFFER[r][c];
+				std::cout << VIRTUAL_BUFFER[r][c];
 			}
-			// int x = c, y = r;
-            // 	std::cout << "\033[" << y << ";" << x << "H" << VIRTUAL_BUFFER[r][c];
         }
     }
 }

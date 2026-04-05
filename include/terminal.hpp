@@ -51,7 +51,7 @@ void refresh_terminal_size();
 /*
 * Get char from input
 */
-int get_char();
+char get_char();
 
 // ! ===== CURSOR ======
 
